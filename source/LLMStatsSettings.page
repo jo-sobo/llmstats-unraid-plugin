@@ -558,80 +558,123 @@ if (!is_string($field_order_js)) {
 .llm-validation.is-visible {
   display: block;
 }
-.llm-preview-card {
+.llm-preview-row {
+  --pv-ok: #4f8a10;
+  --pv-ok-orb: #33cc33;
+  --pv-accent: #ff8c2f;
   max-width: 900px;
   display: grid;
-  grid-template-columns: minmax(160px, 1.45fr) repeat(var(--llm-preview-props, 3), minmax(90px, 1fr)) minmax(112px, 0.7fr);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  padding: 7px 8px 7px 10px;
   border: 1px solid var(--llm-settings-border-soft);
   background: var(--llm-settings-row);
   color: var(--llm-settings-text);
-  min-height: 48px;
+  font-size: 13px;
+  line-height: 1.4;
 }
-.llm-preview-main,
-.llm-preview-prop,
-.llm-preview-actions {
+.llm-preview-row > * {
   min-width: 0;
-  padding: 7px 8px;
-  border-right: 1px solid var(--llm-settings-border-soft);
 }
-.llm-preview-main strong {
+.llm-pv-name strong {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--llm-settings-strong-text);
-  font-size: 12.5px;
-  line-height: 1.25;
+  font-weight: 700;
 }
-.llm-preview-prop {
-  color: var(--llm-settings-text);
-}
-.llm-preview-prop-label {
-  display: block;
+.llm-pv-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 11px;
   color: var(--llm-settings-muted-text);
-  font-size: 10px;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
-.llm-preview-prop-value {
-  display: block;
-  color: var(--llm-settings-text);
-  font-size: 12px;
-  font-weight: bold;
+  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+.llm-pv-meta:empty {
+  display: none;
+}
+.llm-pv-chip {
+  padding: 0 5px;
+  font: 10.5px/16px bitstream, ui-monospace, Menlo, monospace;
+  background: var(--llm-settings-border-soft);
+  color: var(--llm-settings-text);
+}
+.llm-pv-lbl {
+  display: block;
+  font-size: 10px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: var(--llm-settings-muted-text);
+}
+.llm-pv-v {
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.llm-pv-spd {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: 4px;
+  font-size: 12px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.llm-pv-spd > :nth-child(odd) {
+  font-size: 10px;
+  color: var(--llm-settings-muted-text);
+}
+.llm-pv-spd > :nth-child(even) {
+  text-align: right;
+  font-weight: 700;
   white-space: nowrap;
 }
-.llm-preview-prop.is-disabled .llm-preview-prop-label,
-.llm-preview-prop.is-disabled .llm-preview-prop-value,
-.llm-preview-actions.is-disabled .llm-preview-unload {
-  color: var(--llm-settings-disabled-text);
+.llm-pv-spd small {
+  font-weight: 400;
+  font-size: 10px;
+  color: var(--llm-settings-muted-text);
 }
-.llm-preview-actions.is-disabled .llm-preview-unload {
-  border-color: var(--llm-settings-border-soft);
+.llm-pv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--pv-ok) 55%, var(--pv-ok-orb));
+  background: color-mix(in srgb, var(--pv-ok-orb) 14%, transparent);
 }
-.llm-preview-actions {
-  border-right: 0;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
+.llm-pv-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
-.llm-preview-unload {
-  box-sizing: border-box;
-  width: 82px;
-  max-width: 100%;
-  min-height: 24px;
-  margin: 0 auto;
-  padding: 0 6px;
-  border: 1px solid var(--llm-settings-alert-border);
-  background: var(--llm-settings-row);
-  color: var(--llm-settings-alert-text);
-  font-size: 11px;
-  line-height: 22px;
+.llm-pv-act {
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  min-width: 82px;
+  height: 26px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--llm-settings-border);
+  color: var(--llm-settings-text);
+}
+.llm-pv-act svg {
+  width: 12px;
+  height: 12px;
 }
 .llm-empty-state {
   margin: 0;
@@ -850,33 +893,19 @@ if (!is_string($field_order_js)) {
             </div>
 
             <div class="llm-editor-block">
-              <h4>Model card preview</h4>
+              <h4>Model row preview</h4>
               <p id="llmstats-preview-help">Preview for the currently selected server and its supported fields.</p>
-              <div class="llm-preview-card" id="llmstats-preview-card">
-                <div class="llm-preview-main">
-                  <strong data-preview-item="model">llama3.1:8b-instruct-q4_K_M</strong>
+              <div class="llm-preview-row" id="llmstats-preview-card">
+                <div class="llm-pv-name">
+                  <strong data-preview-item="model">qwen3-coder:30b</strong>
+                  <span class="llm-pv-meta" id="llmstats-preview-meta"></span>
                 </div>
-                <div class="llm-preview-prop" data-preview-field-cell="quant">
-                  <span class="llm-preview-prop-label">Quant</span>
-                  <span class="llm-preview-prop-value" data-preview-item="quant">Q4_K_M</span>
-                </div>
-                <div class="llm-preview-prop" data-preview-field-cell="memory">
-                  <span class="llm-preview-prop-label">Memory</span>
-                  <span class="llm-preview-prop-value" data-preview-item="memory">4.9 GB</span>
-                </div>
-                <div class="llm-preview-prop" data-preview-field-cell="speed">
-                  <span class="llm-preview-prop-label">Speed</span>
-                  <span class="llm-preview-prop-value" data-preview-item="speed">PP 812 · TG 74.2</span>
-                </div>
-                <div class="llm-preview-prop" data-preview-field-cell="context">
-                  <span class="llm-preview-prop-label">Context</span>
-                  <span class="llm-preview-prop-value" data-preview-item="context">32K</span>
-                </div>
-                <div class="llm-preview-prop" data-preview-field-cell="busy">
-                  <span class="llm-preview-prop-label">State</span>
-                  <span class="llm-preview-prop-value" data-preview-item="busy">Idle</span>
-                </div>
-                <div class="llm-preview-actions" data-preview-field-cell="actions"><span class="llm-preview-unload">Unload</span></div>
+                <div data-preview-field-cell="quant"><span class="llm-pv-lbl">Quant</span><span class="llm-pv-v">Q4_K_M</span></div>
+                <div data-preview-field-cell="memory"><span class="llm-pv-lbl">Memory</span><span class="llm-pv-v">18.6 GB</span></div>
+                <div data-preview-field-cell="speed"><span class="llm-pv-lbl">Speed</span><div class="llm-pv-spd"><span>PP</span><span>812 <small>t/s</small></span><span>TG</span><span>74.2 <small>t/s</small></span></div></div>
+                <div data-preview-field-cell="context"><span class="llm-pv-lbl">Context</span><span class="llm-pv-v">64K</span></div>
+                <div data-preview-field-cell="busy"><span class="llm-pv-pill">Idle</span></div>
+                <span class="llm-pv-act" data-preview-field-cell="actions"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 21 14H3z"/><rect x="3" y="17" width="18" height="3"/></svg>Unload</span>
               </div>
             </div>
           </div>
@@ -1120,44 +1149,33 @@ if (!is_string($field_order_js)) {
     }
 
     function llmstats_update_preview() {
-      var previewValues = {
-        speed: 'PP 812 · TG 74.2',
-        context: '32K',
-        quant: 'Q4_K_M',
-        memory: '4.9 GB',
-        busy: 'Idle'
+      var widths = { quant: '66px', memory: '70px', speed: '92px', context: '60px', busy: '92px', actions: '88px' };
+      var type = llmstats_effective_type(selectedServer);
+      var samples = {
+        'ollama': { name: 'qwen3-coder:30b', meta: 'keep-alive until 19:32', chip: '' },
+        'llama-swap': { name: 'qwen3-coder-30b-q4_k_m', meta: '', chip: 'TTL 5m' },
+        'llama-server': { name: 'qwen3-coder-30b', meta: '', chip: '' }
       };
-      var enabled = { model: true };
-      (selectedServer ? selectedServer.fields || [] : []).forEach(function(field) {
-        enabled[field] = true;
-      });
+      var sample = samples[type] || samples['ollama'];
+      var fields = selectedServer ? selectedServer.fields || [] : [];
+      var columns = ['minmax(0, 1fr)'];
 
-      var visiblePropCount = 0;
-      var actionsVisible = false;
+      $('#llmstats-preview-card [data-preview-item="model"]').text(sample.name);
+      var meta = $('#llmstats-preview-meta').empty();
+      if (sample.chip) meta.append($('<span>').addClass('llm-pv-chip').text(sample.chip));
+      if (sample.meta) meta.append($('<span>').text(sample.meta));
+
       $('#llmstats-preview-card [data-preview-field-cell]').each(function() {
         var cell = $(this);
         var field = cell.attr('data-preview-field-cell');
-        var supported = selectedServer ? llmstats_field_supported(selectedServer, field) : false;
-        var visible = !!enabled[field] && supported;
+        var visible = !!selectedServer && fields.indexOf(field) !== -1 && llmstats_field_supported(selectedServer, field);
         cell.css('display', visible ? '' : 'none');
-        cell.toggleClass('is-disabled', !supported);
-        cell.find('[data-preview-item="' + field + '"]').text(supported ? previewValues[field] : 'Not supported');
-        if (field === 'actions') {
-          actionsVisible = visible;
-        } else if (visible) {
-          visiblePropCount++;
-        }
+        if (visible) columns.push(widths[field]);
       });
-
-      var propColumns = visiblePropCount > 0
-        ? ' repeat(' + visiblePropCount + ', minmax(90px, 1fr))'
-        : ' ';
-      var actionColumn = actionsVisible ? ' minmax(112px, 0.7fr)' : '';
-      $('#llmstats-preview-card')
-        .css('grid-template-columns', 'minmax(160px, 1.45fr)' + propColumns + actionColumn);
+      $('#llmstats-preview-card').css('grid-template-columns', columns.join(' '));
 
       $('#llmstats-preview-help').text(
-        llmstats_effective_type(selectedServer) === 'llama-server'
+        type === 'llama-server'
           ? 'Preview for the selected fields supported by this server mode.'
           : 'Preview for the currently selected server and its supported fields.'
       );
