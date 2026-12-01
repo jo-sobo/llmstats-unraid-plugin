@@ -5,6 +5,7 @@
 - Redesigned the dashboard tile: server switcher, status strip, grouped model rows, state labels and clearer load/unload buttons.
 - Offline servers now show the cause with Retry now and Open settings buttons.
 - Rebuilt the settings page in Unraid's native layout: section title bars, label rows with inline help, a server table and Unraid checkboxes.
+- Packages now use Slackware naming, so updates replace the previous package instead of leaving a stale package record behind.
 
 ### 2026.06.23
 - Model card border is now yellow for loading models and light blue for sleeping models.
