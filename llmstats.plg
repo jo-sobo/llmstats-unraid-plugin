@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name "llmstats">
  <!ENTITY author "jo-sobo">
- <!ENTITY version "2026.06.23-dev">
+ <!ENTITY version "2026.12.01-dev">
  <!ENTITY branch "dev">
  <!ENTITY gitURL "https://github.com/jo-sobo/llmstats-unraid-plugin">
  <!ENTITY supportURL "https://forums.unraid.net/topic/199438-plugin-llmstats">
@@ -13,8 +13,18 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&selfURL;" min="6.9.0" support="&supportURL;">
 
 <CHANGES>
-### 2026.06.23-dev
+### 2026.12.01-dev
 - Development build from the 'dev' branch. For testing purposes only.
+
+### 2026.12.01
+- Added llama-swap as a server type, with autodetection, running/starting/stopping/stopped state, configured TTL, peer models, load/unload and pause/resume.
+- Added speed (PP / TG) and context length model fields for llama-swap.
+- Added an optional API key per server, sent as a Bearer token.
+- Redesigned the dashboard tile: server switcher, status strip, grouped model rows, state labels and clearer load/unload buttons.
+- Offline servers now show the cause with Retry now and Open settings buttons.
+
+### 2026.06.23
+- Model card border is now yellow for loading models and light blue for sleeping models.
 
 ### 2026.06.16
 - Simplified config loading to rely on Unraid's `parse_plugin_cfg()`, which already overlays the user config onto `default.cfg`; `default.cfg` is now the single source of truth for defaults (no behavior change).
@@ -40,7 +50,7 @@
 
 <FILE Name="/boot/config/plugins/&name;/&name;-&version;.txz" Run="upgradepkg --install-new">
 <URL>&pluginURL;</URL>
-<MD5>e64686e6dd7ec2c72f0eb9446b0f2e85</MD5>
+<MD5>ce1b40420057b21a58d334bc4a515257</MD5>
 </FILE>
 
 <FILE Run="/bin/bash">
