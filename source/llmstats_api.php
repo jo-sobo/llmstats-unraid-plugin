@@ -74,13 +74,25 @@ function llmstats_http_multi($requests, $connect_timeout = 2, $timeout = 5)
         }
     } while ($active && $status === CURLM_OK);
 
+    // curl_errno() stays 0 for multi handles; the per-transfer result only
+    // comes from curl_multi_info_read().
+    $errnos = [];
+    while (($info = curl_multi_info_read($multi)) !== false) {
+        foreach ($handles as $key => $handle) {
+            if ($handle === $info['handle']) {
+                $errnos[$key] = (int)$info['result'];
+            }
+        }
+    }
+
     foreach ($handles as $key => $handle) {
         $body = isset($streams[$key]) ? $streams[$key]['body'] : curl_multi_getcontent($handle);
+        $errno = $errnos[$key] ?? (int)curl_errno($handle);
         $results[$key] = [
             'code' => (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
             'body' => is_string($body) ? $body : '',
-            'errno' => (int)curl_errno($handle),
-            'error' => (string)curl_error($handle)
+            'errno' => $errno,
+            'error' => $errno !== 0 ? (string)curl_strerror($errno) : ''
         ];
         if (!empty($streams[$key]['done'])) {
             $results[$key]['errno'] = 0;

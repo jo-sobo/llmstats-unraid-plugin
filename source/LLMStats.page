@@ -195,6 +195,7 @@ EOT;
     height: auto;
     padding: 0;
     border: 0;
+    border-radius: 0;
     background: none;
     box-shadow: none;
     text-transform: none;
