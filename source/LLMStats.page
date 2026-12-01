@@ -19,7 +19,6 @@ $llmstats_text = [
     'loadError' => llmstats_t('Error loading server states. Check browser console (F12) for details.'),
     'noModels' => llmstats_t('No models found on this server.'),
     'load' => llmstats_t('Load'),
-    'wait' => llmstats_t('Wait'),
     'loadUnavailable' => llmstats_t('Loading this model is not supported by this server mode.'),
     'unload' => llmstats_t('Unload'),
     'unloadAll' => llmstats_t('Unload all loaded'),
@@ -643,9 +642,6 @@ EOT;
     opacity: .5;
     cursor: default;
 }
-#db-llmstats .llm-act.is-wait svg {
-    animation: llmstats-spin 1s linear infinite;
-}
 
 /* offline / empty states */
 #db-llmstats .llm-empty {
@@ -861,7 +857,6 @@ EOT;
     var llmstatsIcons = {
         unload: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 21 14H3z"/><rect x="3" y="17" width="18" height="3"/></svg>',
         load: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>',
-        wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"/></svg>',
         retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',
         pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>',
         offline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><path d="M12 19h.01"/><path d="M3 3l18 18"/></svg>'
@@ -1069,10 +1064,7 @@ EOT;
         if (model.loaded && model.canUnload) {
             llmstats_icon_button('llmstats-unload-model', 'unload', llmstats_text('unload', 'Unload'))
                 .attr('data-server-id', server.id).attr('data-model', name).appendTo(cell);
-        } else if (model.state === 'loading') {
-            llmstats_icon_button('is-wait', 'wait', llmstats_text('wait', 'Wait')).prop('disabled', true)
-                .attr('title', model.loadUnavailableReason || '').appendTo(cell);
-        } else if (!model.loaded && model.state !== 'remote') {
+        } else if (!model.loaded && model.state !== 'remote' && model.state !== 'loading') {
             var canLoad = !!model.canLoad;
             llmstats_icon_button('is-load', 'load', llmstats_text('load', 'Load'))
                 .toggleClass('llmstats-load-model', canLoad)
