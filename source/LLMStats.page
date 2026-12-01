@@ -1029,7 +1029,7 @@ EOT;
         var values = (history || []).filter(function(value) { return typeof value === 'number'; });
         if (values.length === 0) return null;
         var max = Math.max.apply(null, values) || 1;
-        var spark = $('<span>').addClass('llm-spark llm-hide-sm').attr('title', 'TG t/s, last ' + history.length + ' requests');
+        var spark = $('<span>').addClass('llm-spark llm-hide-sm').attr('title', 'Token generation speed (t/s) of the last ' + history.length + ' requests, oldest first. Grey: no TG value reported.');
         history.forEach(function(value) {
             var bar = $('<i>');
             if (typeof value === 'number') {

@@ -1038,10 +1038,7 @@ function llmstats_assemble_server_state($server, $results, $retry_seconds)
         $parts = explode(' ', llmstats_format_bytes($memory));
         $metrics[] = llmstats_metric('Memory', $parts[0] !== '' ? $parts[0] : '0', ['small' => $parts[1] ?? 'GB', 'note' => 'in use by loaded models']);
     } elseif ($type === 'llama-swap') {
-        $metrics[] = llmstats_metric('In flight', $inflight, [
-            'small' => $inflight === 1 ? 'request' : 'requests',
-            'note' => $state['paused'] ? 'inference paused' : ''
-        ]);
+        $metrics[] = llmstats_metric('Active requests', $inflight, ['note' => $state['paused'] ? 'inference paused' : '']);
     } elseif ($slots['total'] > 0) {
         $metrics[] = llmstats_metric('Slots', $slots['busy'], ['small' => 'busy / ' . $slots['total'], 'note' => $is_router ? 'router mode' : 'single model']);
     } else {
