@@ -73,6 +73,24 @@ if (isset($_POST['#apply'])) {
             $save_error = 'Server list could not be read and was left unchanged.';
         }
     } else {
+        // The browser never sees stored API keys: keep them unless a new key was typed or a clear was requested.
+        $existing_keys = [];
+        foreach (llmstats_parse_servers($cfg['SERVERS'] ?? '') as $existing) {
+            $existing_keys[$existing['id']] = $existing['apiKey'];
+        }
+        foreach ($decoded_servers as $index => $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $entry_id = (string)($entry['id'] ?? '');
+            if (!empty($entry['clearApiKey'])) {
+                $entry['apiKey'] = '';
+            } elseif (!isset($entry['apiKey']) || (string)$entry['apiKey'] === '') {
+                $entry['apiKey'] = $existing_keys[$entry_id] ?? '';
+            }
+            unset($entry['clearApiKey'], $entry['hasApiKey']);
+            $decoded_servers[$index] = $entry;
+        }
         $selected_servers = llmstats_normalize_server_list($decoded_servers);
         $dropped = count($decoded_servers) - count($selected_servers);
         if ($dropped > 0) {
@@ -101,7 +119,7 @@ if (isset($_POST['#apply'])) {
     }
 }
 
-$servers = llmstats_parse_servers($cfg['SERVERS'] ?? '');
+$servers = array_map('llmstats_public_server', llmstats_parse_servers($cfg['SERVERS'] ?? ''));
 $servers_js = json_encode($servers, llmstats_json_options());
 if (!is_string($servers_js)) {
     $servers_js = '[]';
@@ -666,7 +684,7 @@ if (!is_string($field_order_js)) {
       <div class="llmstats-settings-header">
         <div class="llmstats-settings-title">
           <h2>LLMStats</h2>
-          <p>Configure local Ollama and llama-server endpoints for the dashboard widget.</p>
+          <p>Configure local Ollama, llama-server and llama-swap endpoints for the dashboard widget.</p>
         </div>
       </div>
 
@@ -774,7 +792,16 @@ if (!is_string($field_order_js)) {
                       <option value="auto">Autodetect</option>
                       <option value="ollama">Ollama</option>
                       <option value="llama-server">llama-server</option>
+                      <option value="llama-swap">llama-swap</option>
                     </select>
+                  </div>
+                </div>
+                <div class="llm-field">
+                  <label for="llmstats-server-api-key">API key</label>
+                  <div class="llm-field-control">
+                    <input id="llmstats-server-api-key" type="password" maxlength="512" autocomplete="new-password" placeholder="Optional">
+                    <p class="llm-help" id="llmstats-api-key-help">Sent as a Bearer token. Only needed when the server requires one, e.g. llama-swap with apiKeys.</p>
+                    <button class="llm-button" type="button" id="llmstats-clear-api-key" style="display:none;">Remove saved key</button>
                   </div>
                 </div>
               </div>
@@ -782,7 +809,7 @@ if (!is_string($field_order_js)) {
 
             <div class="llm-editor-block">
               <h4>Model card fields</h4>
-              <p>Choose the fields shown on model cards for this server. Unsupported fields will be greyed out.</p>
+              <p>Choose the fields shown on model cards for this server. Up to two value fields (quantization, memory, speed, context) fit next to the model name. Unsupported fields will be greyed out.</p>
               <div class="llm-field-list">
                 <label class="llm-field-row">
                   <input type="checkbox" data-preview-field="model" checked disabled>
@@ -798,6 +825,16 @@ if (!is_string($field_order_js)) {
                   <input type="checkbox" class="llmstats-field-toggle" data-preview-field="memory">
                   <span>Memory</span>
                   <span class="llm-field-default" data-field-note="memory">Ollama only</span>
+                </label>
+                <label class="llm-field-row" data-field-row="speed">
+                  <input type="checkbox" class="llmstats-field-toggle" data-preview-field="speed">
+                  <span>Speed (PP / TG)</span>
+                  <span class="llm-field-default" data-field-note="speed">llama-swap only</span>
+                </label>
+                <label class="llm-field-row" data-field-row="context">
+                  <input type="checkbox" class="llmstats-field-toggle" data-preview-field="context">
+                  <span>Context length</span>
+                  <span class="llm-field-default" data-field-note="context">llama-swap only</span>
                 </label>
                 <label class="llm-field-row" data-field-row="busy">
                   <input type="checkbox" class="llmstats-field-toggle" data-preview-field="busy">
@@ -827,6 +864,14 @@ if (!is_string($field_order_js)) {
                   <span class="llm-preview-prop-label">Memory</span>
                   <span class="llm-preview-prop-value" data-preview-item="memory">4.9 GB</span>
                 </div>
+                <div class="llm-preview-prop" data-preview-field-cell="speed">
+                  <span class="llm-preview-prop-label">Speed</span>
+                  <span class="llm-preview-prop-value" data-preview-item="speed">PP 812 · TG 74.2</span>
+                </div>
+                <div class="llm-preview-prop" data-preview-field-cell="context">
+                  <span class="llm-preview-prop-label">Context</span>
+                  <span class="llm-preview-prop-value" data-preview-item="context">32K</span>
+                </div>
                 <div class="llm-preview-prop" data-preview-field-cell="busy">
                   <span class="llm-preview-prop-label">State</span>
                   <span class="llm-preview-prop-value" data-preview-item="busy">Idle</span>
@@ -855,6 +900,10 @@ if (!is_string($field_order_js)) {
     var selectedServer = servers.length > 0 ? servers[0] : null;
     var statusById = {};
     var testRequest = null;
+    var knownTypes = ['ollama', 'llama-server', 'llama-swap'];
+    var valueFields = ['quant', 'memory', 'speed', 'context'];
+    var maxValueFields = 2;
+    var csrfToken = <?=json_encode(llmstats_csrf_token(), llmstats_json_options())?>;
     var llmstatsDirty = false;
 
     function llmstats_serialize() {
@@ -875,6 +924,7 @@ if (!is_string($field_order_js)) {
     function llmstats_type_label(type) {
       if (type === 'ollama') return 'Ollama';
       if (type === 'llama-server') return 'llama-server';
+      if (type === 'llama-swap') return 'llama-swap';
       return 'Unknown';
     }
 
@@ -891,7 +941,7 @@ if (!is_string($field_order_js)) {
       if (!server) return issues;
       if ($.trim(server.name || '') === '') issues.name = true;
       if (!llmstats_is_valid_url(server.url || '')) issues.url = true;
-      if (['auto', 'ollama', 'llama-server'].indexOf(server.type || 'auto') === -1) issues.type = true;
+      if (['auto'].concat(knownTypes).indexOf(server.type || 'auto') === -1) issues.type = true;
       return issues;
     }
 
@@ -907,10 +957,10 @@ if (!is_string($field_order_js)) {
 
     function llmstats_effective_type(server) {
       if (!server) return '';
-      if (server.type === 'ollama' || server.type === 'llama-server') return server.type;
+      if (knownTypes.indexOf(server.type) !== -1) return server.type;
 
       var status = statusById[server.id];
-      if (status && (status.type === 'ollama' || status.type === 'llama-server')) {
+      if (status && knownTypes.indexOf(status.type) !== -1) {
         return status.type;
       }
 
@@ -919,10 +969,12 @@ if (!is_string($field_order_js)) {
 
     function llmstats_field_supported(server, field) {
       var type = llmstats_effective_type(server);
-      if (field === 'quant' || field === 'memory') return type === 'ollama';
-      if (field === 'busy') return type === 'ollama' || type === 'llama-server';
+      if (field === 'quant') return type === 'ollama' || type === 'llama-swap';
+      if (field === 'memory') return type === 'ollama';
+      if (field === 'speed' || field === 'context') return type === 'llama-swap';
+      if (field === 'busy') return knownTypes.indexOf(type) !== -1;
       if (field === 'actions') {
-        if (type === 'ollama') return true;
+        if (type === 'ollama' || type === 'llama-swap') return true;
         if (type === 'llama-server') {
           var status = server ? statusById[server.id] : null;
           return !!(status && status.supportsModelActions);
@@ -1058,7 +1110,7 @@ if (!is_string($field_order_js)) {
       list.empty();
 
       if (servers.length === 0) {
-        list.append($('<p>').addClass('llm-empty-state').text('No servers configured yet. Click "Add Server" to add an Ollama or llama-server endpoint.'));
+        list.append($('<p>').addClass('llm-empty-state').text('No servers configured yet. Click "Add Server" to add an Ollama, llama-server or llama-swap endpoint.'));
         return;
       }
 
@@ -1069,6 +1121,8 @@ if (!is_string($field_order_js)) {
 
     function llmstats_update_preview() {
       var previewValues = {
+        speed: 'PP 812 · TG 74.2',
+        context: '32K',
         quant: 'Q4_K_M',
         memory: '4.9 GB',
         busy: 'Idle'
@@ -1109,9 +1163,19 @@ if (!is_string($field_order_js)) {
       );
     }
 
+    function llmstats_field_note(field, supported, full) {
+      if (!supported) return 'not supported';
+      if (full) return 'max. ' + maxValueFields + ' value fields';
+      if (field === 'busy') return 'default';
+      if (field === 'actions') return 'optional';
+      if (field === 'memory') return 'Ollama only';
+      if (field === 'speed' || field === 'context') return 'llama-swap only';
+      return llmstats_effective_type(selectedServer) === 'llama-swap' ? 'from model name' : 'optional';
+    }
+
     function llmstats_sync_detail() {
       var hasSelection = !!selectedServer;
-      $('#llmstats-server-name, #llmstats-server-url, #llmstats-server-type').prop('disabled', !hasSelection);
+      $('#llmstats-server-name, #llmstats-server-url, #llmstats-server-type, #llmstats-server-api-key').prop('disabled', !hasSelection);
       $('.llmstats-field-toggle').prop('disabled', !hasSelection);
 
       $('.llmstats-selected-server-name').text(hasSelection ? llmstats_display_name(selectedServer) : '-');
@@ -1120,6 +1184,8 @@ if (!is_string($field_order_js)) {
         $('#llmstats-server-name').val('');
         $('#llmstats-server-url').val('');
         $('#llmstats-server-type').val('auto');
+        $('#llmstats-server-api-key').val('').attr('placeholder', 'Optional');
+        $('#llmstats-clear-api-key').hide();
         $('.llmstats-field-toggle').prop('checked', false);
         llmstats_update_preview();
         llmstats_update_required_state();
@@ -1130,21 +1196,28 @@ if (!is_string($field_order_js)) {
       $('#llmstats-server-name').val(selectedServer.name || '');
       $('#llmstats-server-url').val(selectedServer.url || '');
       $('#llmstats-server-type').val(selectedServer.type || 'auto');
+      var keySaved = !!selectedServer.hasApiKey && !selectedServer.clearApiKey;
+      $('#llmstats-server-api-key')
+        .val(selectedServer.apiKey || '')
+        .attr('placeholder', keySaved ? 'Saved - leave empty to keep' : 'Optional');
+      $('#llmstats-clear-api-key').toggle(keySaved);
+
+      var valueCount = (selectedServer.fields || []).filter(function(field) {
+        return valueFields.indexOf(field) !== -1;
+      }).length;
 
       $('.llmstats-field-toggle').each(function() {
         var toggle = $(this);
         var field = toggle.attr('data-preview-field');
         var supported = llmstats_field_supported(selectedServer, field);
+        var checked = supported && (selectedServer.fields || []).indexOf(field) !== -1;
+        var full = valueFields.indexOf(field) !== -1 && !checked && valueCount >= maxValueFields;
         var row = $('[data-field-row="' + field + '"]');
         toggle
-          .prop('disabled', !supported)
-          .prop('checked', supported && (selectedServer.fields || []).indexOf(field) !== -1);
-        row.toggleClass('is-disabled', !supported);
-        $('[data-field-note="' + field + '"]').text(
-          !supported
-            ? 'not supported'
-            : (field === 'busy' ? 'default' : (field === 'actions' ? 'optional' : 'Ollama only'))
-        );
+          .prop('disabled', !supported || full)
+          .prop('checked', checked);
+        row.toggleClass('is-disabled', !supported || full);
+        $('[data-field-note="' + field + '"]').text(llmstats_field_note(field, supported, full));
       });
 
       llmstats_update_preview();
@@ -1391,7 +1464,24 @@ if (!is_string($field_order_js)) {
 
         llmstats_mark_dirty();
         llmstats_serialize();
-        llmstats_update_preview();
+        llmstats_sync_detail();
+      });
+
+      $('#llmstats-server-api-key').on('input', function() {
+        if (!selectedServer) return;
+        selectedServer.apiKey = $(this).val();
+        delete selectedServer.clearApiKey;
+        llmstats_mark_dirty();
+        llmstats_serialize();
+      });
+
+      $('#llmstats-clear-api-key').on('click', function() {
+        if (!selectedServer) return;
+        selectedServer.apiKey = '';
+        selectedServer.clearApiKey = true;
+        llmstats_mark_dirty();
+        llmstats_serialize();
+        llmstats_sync_detail();
       });
 
       $('#llmstats-add-server').on('click', function() {
@@ -1431,10 +1521,15 @@ if (!is_string($field_order_js)) {
 
         testRequest = $.ajax({
           url: '/plugins/llmstats/llmstats_api.php',
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
           data: {
             action: 'test_server',
             url: selectedServer.url || '',
-            type: selectedServer.type || 'auto'
+            type: selectedServer.type || 'auto',
+            apiKey: selectedServer.apiKey || '',
+            server: selectedServer.id || '',
+            csrf_token: (typeof window.csrf_token === 'string' && window.csrf_token) ? window.csrf_token : csrfToken
           },
           dataType: 'json',
           timeout: 20000

@@ -6,23 +6,44 @@ require_once '/usr/local/emhttp/plugins/dynamix/include/Helpers.php';
 require_once '/usr/local/emhttp/plugins/llmstats/llmstats_common.php';
 
 $cfg = llmstats_read_cfg('llmstats');
-$llmstats_theme_light = llmstats_theme_is_light();
+$llmstats_theme = llmstats_theme_name();
+if (!in_array($llmstats_theme, ['black', 'white', 'gray', 'azure'], true)) {
+    $llmstats_theme = llmstats_theme_is_light() ? 'white' : 'black';
+}
 
 $llmstats_text = [
     'title' => llmstats_t('LLMStats'),
     'settings' => llmstats_t('LLMStats Settings'),
     'refresh' => llmstats_t('Refresh now'),
-    'lastUpdate' => llmstats_t('Last Update:'),
-    'noServers' => llmstats_t('No servers configured. Open the LLMStats settings to add an Ollama or llama-server endpoint.'),
+    'noServers' => llmstats_t('No servers configured. Open the LLMStats settings to add an Ollama, llama-server or llama-swap endpoint.'),
     'loadError' => llmstats_t('Error loading server states. Check browser console (F12) for details.'),
-    'offlineHint' => llmstats_t('This configured server is offline. Please check the settings or server for issues.'),
     'noModels' => llmstats_t('No models found on this server.'),
     'load' => llmstats_t('Load'),
+    'wait' => llmstats_t('Wait'),
     'loadUnavailable' => llmstats_t('Loading this model is not supported by this server mode.'),
     'unload' => llmstats_t('Unload'),
     'unloadAll' => llmstats_t('Unload all loaded'),
+    'pause' => llmstats_t('Pause'),
+    'resume' => llmstats_t('Resume'),
+    'retryNow' => llmstats_t('Retry now'),
+    'openSettings' => llmstats_t('Open settings'),
+    'openUi' => llmstats_t('UI'),
+    'unreachable' => llmstats_t("Can't reach %1"),
+    'unreachableText' => llmstats_t('No response from %1. Make sure the server is running and the URL in the settings is correct.'),
+    'authFailed' => llmstats_t('Authentication failed'),
+    'authFailedText' => llmstats_t('%1 rejected the request. Check the API key in the LLMStats settings.'),
+    'serverError' => llmstats_t('%1 answered with an error'),
+    'serverErrorText' => llmstats_t('%1 returned %2. Check the server logs and the server type in the settings.'),
+    'retrying' => llmstats_t('Retrying every %1 s'),
+    'live' => llmstats_t('Live'),
+    'updated' => llmstats_t('updated %1'),
+    'every' => llmstats_t('every %1 s'),
+    'lastUpdate' => llmstats_t('Last update: %1'),
+    'subtitle' => llmstats_t('%1 loaded · %2 of %3 servers online'),
     'confirmUnload' => llmstats_t('Unload %1 from %2?'),
     'confirmUnloadAll' => llmstats_t('Unload all loaded models on %1?'),
+    'confirmLoadSwap' => llmstats_t('Load %1 on %2? Other models in its group may be stopped.'),
+    'confirmPause' => llmstats_t('Pause %1? This unloads all models and rejects new requests until resumed.'),
     'actionFailed' => llmstats_t('Model action failed. Check the server status and try again.')
 ];
 $llmstats_text_js = json_encode($llmstats_text, llmstats_json_options());
@@ -42,13 +63,13 @@ if (!is_string($llmstats_csrf)) {
 $tile_title = htmlspecialchars($llmstats_text['title'], ENT_QUOTES, 'UTF-8');
 $settings_title = htmlspecialchars($llmstats_text['settings'], ENT_QUOTES, 'UTF-8');
 $refresh_title = htmlspecialchars($llmstats_text['refresh'], ENT_QUOTES, 'UTF-8');
-$last_update_text = htmlspecialchars($llmstats_text['lastUpdate'], ENT_QUOTES, 'UTF-8');
 $unload_all_text = htmlspecialchars($llmstats_text['unloadAll'], ENT_QUOTES, 'UTF-8');
+$pause_text = htmlspecialchars($llmstats_text['pause'], ENT_QUOTES, 'UTF-8');
 
 $pluginname = 'llmstats';
 
 $mytiles[$pluginname]['column1'] = <<<EOT
-<tbody id="db-llmstats" title="{$tile_title}">
+<tbody id="db-llmstats" title="{$tile_title}" data-llm-theme="{$llmstats_theme}">
     <tr>
         <td>
             <i class="fa fa-fw fa-close control tile" onclick="dismiss($(this))" title="Close Tile"></i>
@@ -57,6 +78,7 @@ $mytiles[$pluginname]['column1'] = <<<EOT
                     <span class="llm-tile-icon" aria-hidden="true"><i class="icon-algorithm f32"></i></span>
                     <div class="section">
                         <h3 class="tile-header-main">{$tile_title}</h3>
+                        <span id="llmstats-subtitle"></span>
                     </div>
                 </span>
                 <span class="tile-header-right">
@@ -78,13 +100,14 @@ $mytiles[$pluginname]['column1'] = <<<EOT
     <tr id="llmstats-content-row">
         <td>
             <div id="llmstats-content">
-                <div id="llmstats-tab-shell">
-                    <div id="llmstats-tab-bar" role="tablist" aria-label="{$tile_title}"></div>
-                </div>
+                <div id="llmstats-seg" role="tablist" aria-label="{$tile_title}"></div>
                 <div id="llmstats-panels"></div>
                 <div id="llmstats-footer">
-                    <span><span class="llmstats-updated-at">{$last_update_text}</span> <span id="llmstats-timestamp"></span></span>
-                    <span><button id="llmstats-unload-all" class="llm-button danger" type="button" disabled>{$unload_all_text}</button></span>
+                    <span id="llmstats-live"></span>
+                    <span class="llm-foot-actions">
+                        <button id="llmstats-pause" class="llm-act" type="button" style="display:none;">{$pause_text}</button>
+                        <button id="llmstats-unload-all" class="llm-act" type="button" disabled>{$unload_all_text}</button>
+                    </span>
                 </div>
             </div>
         </td>
@@ -94,496 +117,718 @@ EOT;
 ?>
 
 <style>
+/* Theme values from unraid/webgui 7.4.1 (styles/themes/*.css); the var() wins where Unraid defines it. */
 #db-llmstats {
-    --llm-tab-surface: var(--table-header-background-color, <?= $llmstats_theme_light ? '#f7f7f7' : '#222' ?>);
-    --llm-panel-surface: var(--background-color, <?= $llmstats_theme_light ? '#fff' : '#1a1a1a' ?>);
-    --llm-row-surface: <?= $llmstats_theme_light ? '#fafafa' : '#202020' ?>;
-    --llm-border: var(--border-color, <?= $llmstats_theme_light ? '#bbb' : '#555' ?>);
-    --llm-border-soft: var(--border-color, <?= $llmstats_theme_light ? '#c8c8c8' : '#444' ?>);
-    --llm-text: var(--text-color, <?= $llmstats_theme_light ? '#222' : '#e0e0e0' ?>);
-    --llm-strong-text: var(--text-color, <?= $llmstats_theme_light ? '#111' : '#eee' ?>);
-    --llm-muted-text: <?= $llmstats_theme_light ? '#4b5563' : '#999' ?>;
-    --llm-footer-text: <?= $llmstats_theme_light ? '#555' : '#777' ?>;
-    --llm-footer-label: <?= $llmstats_theme_light ? '#444' : '#858585' ?>;
-    --llm-accent: #fd8830;
-    --llm-green: #4caf50;
-    --llm-red: <?= $llmstats_theme_light ? '#c94d48' : '#d9534f' ?>;
-    --llm-yellow: <?= $llmstats_theme_light ? '#b3871c' : '#d7aa45' ?>;
-    --llm-dot-idle: <?= $llmstats_theme_light ? '#888' : '#555' ?>;
-    --llm-loaded-border: <?= $llmstats_theme_light ? '#3f7f46' : '#3a6b3a' ?>;
-    --llm-busy-border: <?= $llmstats_theme_light ? '#9a7b2d' : '#75602a' ?>;
-    --llm-sleeping-border: <?= $llmstats_theme_light ? '#2e6da4' : '#29527a' ?>;
-    --llm-offline-border: <?= $llmstats_theme_light ? '#c94d48' : '#7a3b39' ?>;
-    --llm-danger-text: <?= $llmstats_theme_light ? '#8a2723' : '#e8b0ad' ?>;
-    --llm-edge-fade: <?= $llmstats_theme_light ? 'rgba(255, 255, 255, 0.9)' : 'rgba(26, 26, 26, 0.88)' ?>;
+    --ut-accent: #ff8c2f;
+    --ut-ok: #4f8a10;
+    --ut-ok-orb: #33cc33;
+    --ut-warn: #e68a00;
+    --ut-warn-orb: #ff9900;
+    --ut-err: #f0000c;
+    --ut-err-orb: #ff3300;
+    --ut-info-orb: #0099ff;
+    --ut-mute-orb: #cccccc;
+    --ut-mono: bitstream, "Bitstream Vera Sans Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ut-btn-hover-fg: #ffffff;
+    --ut-btn-hover-bg: linear-gradient(90deg, #e22828 0, #ff8c2f);
+}
+#db-llmstats[data-llm-theme="black"] {
+    --ut-page-bg: var(--background-color, #1d1b1b);
+    --ut-tile-bg: var(--mild-background-color, #262626);
+    --ut-text: var(--text-color, #f2f2f2);
+    --ut-text-alt: var(--alt-text-color, #808080);
+    --ut-border: var(--border-color, #404040);
+    --ut-bar-track: #303030;
+    --ut-bar-fill: #909090;
+}
+#db-llmstats[data-llm-theme="white"] {
+    --ut-page-bg: var(--background-color, #f2f2f2);
+    --ut-tile-bg: var(--mild-background-color, #f7f9f9);
+    --ut-text: var(--text-color, #1d1b1b);
+    --ut-text-alt: var(--alt-text-color, #909090);
+    --ut-border: var(--border-color, #d3d3d3);
+    --ut-bar-track: #d3d3d3;
+    --ut-bar-fill: #909090;
+}
+#db-llmstats[data-llm-theme="gray"] {
+    --ut-page-bg: var(--background-color, #1d1b1b);
+    --ut-tile-bg: var(--dashboard-background-color, #212f3d);
+    --ut-text: var(--text-color, #606e7f);
+    --ut-text-alt: var(--alt-text-color, #606e7f);
+    --ut-border: var(--border-color, #606e7f);
+    --ut-bar-track: rgba(96, 110, 127, 0.25);
+    --ut-bar-fill: #606e7f;
+    --ut-btn-hover-fg: #cccccc;
+    --ut-btn-hover-bg: #121510;
+}
+#db-llmstats[data-llm-theme="azure"] {
+    --ut-page-bg: var(--background-color, #e8e8e8);
+    --ut-tile-bg: var(--dashboard-background-color, #d7dbdd);
+    --ut-text: var(--text-color, #606e7f);
+    --ut-text-alt: var(--alt-text-color, #9794a0);
+    --ut-border: var(--border-color, #606e7f);
+    --ut-bar-track: rgba(96, 110, 127, 0.2);
+    --ut-bar-fill: #606e7f;
+    --ut-btn-hover-fg: #4f4f4f;
+    --ut-btn-hover-bg: #edeaef;
+}
+#db-llmstats {
+    --llm-line: color-mix(in srgb, var(--ut-border) 55%, transparent);
+    --llm-line-soft: color-mix(in srgb, var(--ut-border) 30%, transparent);
+    --llm-raise: color-mix(in srgb, var(--ut-tile-bg) 88%, var(--ut-text));
+    --llm-sink: color-mix(in srgb, var(--ut-tile-bg) 60%, var(--ut-page-bg));
 }
 #db-llmstats .llm-tile-icon {
     width: 32px;
     height: 32px;
     display: inline-grid;
     place-items: center;
-    color: var(--llm-strong-text);
     line-height: 1;
 }
 #db-llmstats .llm-tile-icon .icon-algorithm {
     display: block;
 }
-#llmstats-content {
-    container-type: inline-size;
+/* Unraid styles every <button> globally; start from a clean slate inside the tile. */
+#db-llmstats button {
+    margin: 0;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-transform: none;
+    letter-spacing: normal;
+    font: inherit;
+    line-height: normal;
+    color: inherit;
+    cursor: pointer;
 }
+#db-llmstats svg {
+    display: block;
+    flex: none;
+}
+#llmstats-content {
+    container: llmstats / inline-size;
+    color: var(--ut-text);
+    font-size: 13px;
+    line-height: 1.4;
+    padding-top: 6px;
+}
+
+/* server switcher */
+#llmstats-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(max-content, 1fr);
+    gap: 3px;
+    padding: 3px;
+    background: var(--llm-sink);
+    border: 1px solid var(--llm-line-soft);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+#llmstats-seg::-webkit-scrollbar {
+    display: none;
+}
+#db-llmstats .llm-segbtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    color: var(--ut-text-alt);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+#db-llmstats .llm-segbtn:hover {
+    color: var(--ut-text);
+}
+#db-llmstats .llm-segbtn.is-selected {
+    background: var(--ut-tile-bg);
+    border-color: var(--llm-line);
+    color: var(--ut-text);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ut-page-bg) 70%, transparent), inset 0 -2px 0 var(--ut-accent);
+}
+#db-llmstats .llm-count {
+    flex: none;
+    padding: 0 6px;
+    font-size: 10.5px;
+    line-height: 16px;
+    font-weight: 700;
+    background: var(--llm-line-soft);
+    color: var(--ut-text);
+    font-variant-numeric: tabular-nums;
+}
+#db-llmstats .llm-count.is-err {
+    background: color-mix(in srgb, var(--ut-err-orb) 18%, transparent);
+    color: var(--ut-err);
+}
+#db-llmstats .llm-orb {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--ut-mute-orb);
+}
+#db-llmstats .llm-orb.is-ok {
+    background: var(--ut-ok-orb);
+}
+#db-llmstats .llm-orb.is-err {
+    background: var(--ut-err-orb);
+}
+#db-llmstats .llm-orb.is-warn {
+    background: var(--ut-warn-orb);
+}
+#db-llmstats .llm-orb.is-live {
+    animation: llmstats-ping 2s ease-out infinite;
+}
+@keyframes llmstats-ping {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ut-ok-orb) 60%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ut-ok-orb) 0%, transparent); }
+}
+
+#db-llmstats .llm-panel {
+    display: none;
+    margin-top: 10px;
+}
+#db-llmstats .llm-panel.is-selected {
+    display: block;
+}
+
+/* metric strip */
+#db-llmstats .llm-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    border: 1px solid var(--llm-line);
+    background: var(--llm-sink);
+    overflow: hidden;
+}
+#db-llmstats .llm-m {
+    padding: 8px 10px;
+    min-width: 0;
+}
+#db-llmstats .llm-m + .llm-m {
+    border-left: 1px solid var(--llm-line-soft);
+}
+#db-llmstats .llm-k {
+    font-size: 10.5px;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--ut-text-alt);
+    white-space: nowrap;
+}
+#db-llmstats .llm-v {
+    margin-top: 2px;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+#db-llmstats .llm-v small {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--ut-text-alt);
+}
+#db-llmstats .llm-v.is-ok {
+    color: var(--ut-ok);
+}
+#db-llmstats .llm-v.is-warn {
+    color: var(--ut-warn);
+}
+#db-llmstats .llm-v.is-err {
+    color: var(--ut-err);
+}
+#db-llmstats .llm-v.is-text {
+    font-size: 13px;
+}
+#db-llmstats .llm-note {
+    margin-top: 2px;
+    font: 11px var(--ut-mono);
+    color: var(--ut-text-alt);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#db-llmstats .llm-note a {
+    color: inherit;
+    text-decoration: underline;
+}
+#db-llmstats .llm-note a:hover {
+    color: var(--ut-accent);
+}
+#db-llmstats .llm-pips {
+    display: flex;
+    gap: 3px;
+    margin-top: 5px;
+}
+#db-llmstats .llm-pips i {
+    flex: 1;
+    height: 4px;
+    background: var(--llm-line-soft);
+}
+#db-llmstats .llm-pips i.is-ok {
+    background: var(--ut-ok-orb);
+}
+#db-llmstats .llm-pips i.is-warn {
+    background: var(--ut-warn-orb);
+}
+#db-llmstats .llm-bar {
+    position: relative;
+    display: block;
+    height: 6px;
+    background: var(--ut-bar-track);
+    overflow: hidden;
+}
+#db-llmstats .llm-bar > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background: var(--ut-bar-fill);
+}
+
+/* model list */
+#db-llmstats .llm-models {
+    max-height: 330px;
+    overflow: auto;
+}
+#db-llmstats .llm-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 2px 6px;
+    font-size: 10.5px;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--ut-text-alt);
+}
+#db-llmstats .llm-group::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--llm-line-soft);
+}
+#db-llmstats .llm-list {
+    display: grid;
+    gap: 4px;
+}
+#db-llmstats .llm-row {
+    display: grid;
+    grid-template-columns: var(--llm-cols, minmax(0, 1fr));
+    align-items: center;
+    column-gap: 10px;
+    padding: 7px 8px 7px 10px;
+    border: 1px solid var(--llm-line-soft);
+    background: var(--llm-raise);
+}
+#db-llmstats .llm-row:hover {
+    border-color: var(--llm-line);
+}
+#db-llmstats .llm-row.is-quiet {
+    background: transparent;
+}
+#db-llmstats .llm-row > * {
+    min-width: 0;
+}
+#db-llmstats .llm-row-break {
+    display: none;
+}
+#db-llmstats .llm-row-act {
+    justify-self: end;
+}
+#db-llmstats .llm-name {
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#db-llmstats .llm-row.is-quiet .llm-name {
+    font-weight: 400;
+}
+#db-llmstats .llm-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--ut-text-alt);
+    white-space: nowrap;
+    overflow: hidden;
+}
+#db-llmstats .llm-meta:empty {
+    display: none;
+}
+#db-llmstats .llm-chip {
+    display: inline-block;
+    padding: 0 5px;
+    font: 10.5px/16px var(--ut-mono);
+    background: var(--llm-line-soft);
+    color: var(--ut-text);
+    white-space: nowrap;
+}
+#db-llmstats .llm-lbl {
+    display: block;
+    font-size: 10px;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--ut-text-alt);
+}
+#db-llmstats .llm-val {
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+#db-llmstats .llm-spd-rows {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    column-gap: 4px;
+    font-size: 12px;
+    line-height: 15px;
+    font-variant-numeric: tabular-nums;
+}
+#db-llmstats .llm-spd-rows > :nth-child(odd) {
+    font-size: 10px;
+    color: var(--ut-text-alt);
+}
+#db-llmstats .llm-spd-rows > :nth-child(even) {
+    text-align: right;
+    font-weight: 700;
+    white-space: nowrap;
+}
+#db-llmstats .llm-spd-rows small {
+    font-weight: 400;
+    color: var(--ut-text-alt);
+    font-size: 10px;
+}
+#db-llmstats .llm-spark {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 1px;
+    height: 12px;
+}
+#db-llmstats .llm-spark i {
+    width: 3px;
+    background: color-mix(in srgb, var(--ut-ok-orb) 70%, transparent);
+}
+#db-llmstats .llm-spark i.is-gap {
+    background: var(--llm-line-soft);
+    height: 2px !important;
+}
+#db-llmstats .llm-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 1.5px;
+    height: 10px;
+}
+#db-llmstats .llm-eq i {
+    width: 2px;
+    height: 100%;
+    background: currentColor;
+    transform-origin: bottom;
+    animation: llmstats-eq 0.9s ease-in-out infinite;
+}
+#db-llmstats .llm-eq i:nth-child(2) {
+    animation-delay: -.3s;
+}
+#db-llmstats .llm-eq i:nth-child(3) {
+    animation-delay: -.6s;
+}
+@keyframes llmstats-eq {
+    0%, 100% { transform: scaleY(.3); }
+    50% { transform: scaleY(1); }
+}
+
+/* state pill */
+#db-llmstats .llm-pill {
+    --c: var(--ut-text-alt);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 2px 8px 2px 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+#db-llmstats .llm-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+}
+#db-llmstats .llm-pill.is-busy::before {
+    display: none;
+}
+#db-llmstats .llm-pill.is-ok,
+#db-llmstats .llm-pill.is-busy {
+    --c: color-mix(in srgb, var(--ut-ok) 55%, var(--ut-ok-orb));
+}
+#db-llmstats .llm-pill.is-warn {
+    --c: var(--ut-warn);
+}
+#db-llmstats .llm-pill.is-warn::before {
+    background: none;
+    border: 1.5px solid currentColor;
+    border-right-color: transparent;
+    width: 8px;
+    height: 8px;
+    animation: llmstats-spin 1s linear infinite;
+}
+#db-llmstats .llm-pill.is-info {
+    --c: var(--ut-info-orb);
+}
+#db-llmstats .llm-pill.is-err {
+    --c: var(--ut-err);
+}
+#db-llmstats .llm-pill.is-off {
+    font-weight: 400;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--llm-line-soft);
+}
+#db-llmstats .llm-pill.is-off::before {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+}
+@keyframes llmstats-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* actions */
+#db-llmstats .llm-act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 82px;
+    height: 26px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid color-mix(in srgb, var(--ut-border) 85%, transparent);
+    background: transparent;
+    color: var(--ut-text);
+    text-decoration: none;
+}
+#db-llmstats .llm-act svg {
+    width: 12px;
+    height: 12px;
+}
+#db-llmstats .llm-act:hover:not(:disabled) {
+    border-color: var(--ut-accent);
+    color: var(--ut-accent);
+}
+#db-llmstats .llm-act.is-load {
+    border-color: color-mix(in srgb, var(--ut-accent) 65%, transparent);
+    color: var(--ut-accent);
+}
+#db-llmstats .llm-act.is-load:hover:not(:disabled) {
+    background: var(--ut-btn-hover-bg);
+    border-color: transparent;
+    color: var(--ut-btn-hover-fg);
+}
+#db-llmstats .llm-act:disabled {
+    opacity: .5;
+    cursor: default;
+}
+#db-llmstats .llm-act.is-wait svg {
+    animation: llmstats-spin 1s linear infinite;
+}
+
+/* offline / empty states */
+#db-llmstats .llm-empty {
+    margin-top: 10px;
+    padding: 22px 16px 18px;
+    text-align: center;
+    border: 1px dashed var(--llm-line);
+}
+#db-llmstats .llm-empty-ico {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto 10px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--ut-err);
+    background: color-mix(in srgb, var(--ut-err-orb) 14%, transparent);
+}
+#db-llmstats .llm-empty-ico svg {
+    width: 20px;
+    height: 20px;
+}
+#db-llmstats .llm-empty-title {
+    font-size: 14px;
+    font-weight: 700;
+}
+#db-llmstats .llm-empty-text {
+    margin: 4px auto 0;
+    max-width: 340px;
+    font-size: 12px;
+    color: var(--ut-text-alt);
+}
+#db-llmstats .llm-retry {
+    width: 160px;
+    margin: 12px auto 0;
+}
+#db-llmstats .llm-retry .llm-bar {
+    height: 3px;
+}
+#db-llmstats .llm-retry .llm-bar > span {
+    width: 0;
+    animation: llmstats-retry linear infinite;
+}
+@keyframes llmstats-retry {
+    to { width: 100%; }
+}
+#db-llmstats .llm-retry-lbl {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--ut-text-alt);
+    font-variant-numeric: tabular-nums;
+}
+#db-llmstats .llm-empty-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+/* footer */
+#llmstats-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--llm-line-soft);
+    font-size: 11.5px;
+    color: var(--ut-text-alt);
+    font-variant-numeric: tabular-nums;
+}
+#llmstats-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+}
+#llmstats-live b {
+    color: var(--ut-ok);
+    font-weight: 700;
+}
+#db-llmstats .llm-foot-actions {
+    display: inline-flex;
+    gap: 6px;
+    flex: none;
+}
+#db-llmstats .llm-foot-actions .llm-act {
+    min-width: 0;
+}
+
+/* collapsed */
 #llmstats-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     padding: 7px 0;
 }
-#db-llmstats .llm-chip {
-    display: grid;
-    grid-template-columns: 8px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-items: center;
-    column-gap: 6px;
-    row-gap: 1px;
-    font-size: 12px;
-    padding: 4px 9px;
-    border: 1px solid var(--llm-border-soft);
-    color: var(--llm-muted-text);
-    background: var(--llm-tab-surface);
-    min-width: 138px;
-    max-width: 190px;
-}
-#db-llmstats .llm-chip .llm-dot {
-    grid-row: 1 / 3;
-}
-#db-llmstats .llm-chip-name,
-#db-llmstats .llm-chip-meta {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-#db-llmstats .llm-chip-name {
-    color: var(--llm-text);
-    line-height: 1.2;
-}
-#db-llmstats .llm-chip-meta {
-    color: var(--llm-muted-text);
-    font-size: 10.5px;
-    line-height: 1.2;
-}
-#db-llmstats .llm-dot {
-    width: 7.2px;
-    height: 7.2px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    background: var(--llm-dot-idle);
-}
-#db-llmstats .llm-dot.online {
-    background: var(--llm-green);
-    animation: llmstats-status-pulse 2.4s ease-in-out infinite;
-}
-#db-llmstats .llm-dot.offline {
-    background: var(--llm-red);
-}
-#db-llmstats .llm-dot.busy {
-    background: var(--llm-yellow);
-}
-#db-llmstats .llm-chip.is-online {
-    border-color: var(--llm-loaded-border);
-    color: var(--llm-text);
-}
-#db-llmstats .llm-chip.is-offline {
-    border-color: var(--llm-offline-border);
-    color: var(--llm-text);
-}
-#llmstats-tab-shell {
-    position: relative;
-    width: 0;
-    min-width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding-top: 10px;
-}
-#llmstats-tab-shell::before,
-#llmstats-tab-shell::after {
-    content: "";
-    position: absolute;
-    top: 10px;
-    bottom: 0;
-    width: 18px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 160ms ease;
-    z-index: 5;
-}
-#llmstats-tab-shell::before {
-    left: 0;
-    background: linear-gradient(90deg, var(--llm-edge-fade), transparent);
-}
-#llmstats-tab-shell::after {
-    right: 0;
-    background: linear-gradient(270deg, var(--llm-edge-fade), transparent);
-}
-#llmstats-tab-shell.has-left-overflow::before,
-#llmstats-tab-shell.has-right-overflow::after {
-    opacity: 1;
-}
-#llmstats-tab-bar {
-    display: flex;
-    flex-direction: row;
-    width: 100%;
-    box-sizing: border-box;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    border-bottom: 1px solid var(--llm-border);
-}
-#llmstats-tab-bar::-webkit-scrollbar {
-    display: none;
-}
-#db-llmstats .llm-tab {
-    padding: 7px 14px;
-    font-size: 14.4px;
-    font-weight: bold;
-    color: var(--llm-muted-text);
-    cursor: pointer;
-    border: 1px solid var(--llm-border);
-    border-bottom: none;
-    background: var(--llm-tab-surface);
-    user-select: none;
-    white-space: nowrap;
-    position: relative;
-    flex: 0 0 auto;
-}
-#db-llmstats .llm-tab + .llm-tab {
-    border-left: none;
-}
-#db-llmstats .llm-tab-label {
-    position: relative;
-    z-index: 2;
-}
-#db-llmstats .llm-tab-status-mark,
-#db-llmstats .llm-tab-selected-mark {
-    display: none;
-    position: absolute;
-    pointer-events: none;
-}
-#db-llmstats .llm-tab.is-online,
-#db-llmstats .llm-tab.is-offline {
-    padding-top: 8px;
-}
-#db-llmstats .llm-tab.is-online .llm-tab-status-mark,
-#db-llmstats .llm-tab.is-offline .llm-tab-status-mark {
-    display: block;
-    top: 0;
-    left: 14px;
-    right: 14px;
-    height: 1px;
-    z-index: 3;
-    -webkit-mask-image:
-        linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%),
-        linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-        linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%),
-        linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-    mask-composite: intersect;
-}
-#db-llmstats .llm-tab.is-online .llm-tab-status-mark {
-    background: var(--llm-green);
-    box-shadow: 0 0 3px rgba(76, 175, 80, 0.18);
-    animation: llmstats-status-mark-pulse 2.4s ease-in-out infinite;
-}
-#db-llmstats .llm-tab.is-offline .llm-tab-status-mark {
-    background: var(--llm-red);
-    box-shadow: 0 0 4px rgba(217, 83, 79, 0.35);
-}
-#db-llmstats .llm-tab.is-selected {
-    background: var(--llm-panel-surface);
-    color: var(--llm-strong-text);
-}
-#db-llmstats .llm-tab.is-selected .llm-tab-selected-mark {
-    display: block;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 2px;
-    background: var(--llm-accent);
-    z-index: 1;
-}
-#db-llmstats .llm-panel {
-    display: none;
-    border: 1px solid var(--llm-border);
-    border-top: none;
-    background: var(--llm-panel-surface);
-    min-height: 220px;
-    overflow: hidden;
-}
-#db-llmstats .llm-panel.is-selected {
-    display: block;
-}
-#db-llmstats .llm-server-status {
-    display: grid;
-    grid-template-columns: minmax(160px, 1.4fr) repeat(4, minmax(90px, 1fr));
-    border-bottom: 1px solid var(--llm-border);
-    background: var(--llm-tab-surface);
-}
-#db-llmstats .llm-status-cell {
-    min-width: 0;
-    padding: 8px;
-    border-right: 1px solid var(--llm-border-soft);
-}
-#db-llmstats .llm-status-cell:last-child {
-    border-right: 0;
-}
-#db-llmstats .llm-status-name {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 13px;
-    font-weight: bold;
-    color: var(--llm-strong-text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-#db-llmstats .llm-status-url {
-    margin-top: 4px;
-    color: var(--llm-muted-text);
-    font-size: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-#db-llmstats .llm-label {
-    color: var(--llm-muted-text);
-    font-size: 10px;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-}
-#db-llmstats .llm-value {
-    color: var(--llm-text);
-    font-size: 12px;
-    font-weight: bold;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-#db-llmstats .llm-model-list {
-    display: grid;
-    gap: 6px;
-    padding: 8px;
-    max-height: 265px;
-    overflow: auto;
-}
-#db-llmstats .llm-model-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    border: 1px solid var(--llm-border-soft);
-    background: var(--llm-row-surface);
-    color: var(--llm-text);
-    min-height: 48px;
-}
-#db-llmstats .llm-model-card.props-1 {
-    grid-template-columns: minmax(130px, 1.35fr) minmax(82px, 0.75fr);
-}
-#db-llmstats .llm-model-card.props-2 {
-    grid-template-columns: minmax(130px, 1.25fr) minmax(82px, 0.7fr) minmax(82px, 0.7fr);
-}
-#db-llmstats .llm-model-card.props-3 {
-    grid-template-columns: minmax(130px, 1.15fr) minmax(78px, 0.65fr) minmax(78px, 0.65fr) minmax(78px, 0.65fr);
-}
-#db-llmstats .llm-model-card.has-actions {
-    grid-template-columns: minmax(0, 1fr) 96px;
-}
-#db-llmstats .llm-model-card.props-1.has-actions {
-    grid-template-columns: minmax(130px, 1.35fr) minmax(82px, 0.75fr) 96px;
-}
-#db-llmstats .llm-model-card.props-2.has-actions {
-    grid-template-columns: minmax(130px, 1.25fr) minmax(82px, 0.7fr) minmax(82px, 0.7fr) 96px;
-}
-#db-llmstats .llm-model-card.props-3.has-actions {
-    grid-template-columns: minmax(130px, 1.15fr) minmax(78px, 0.65fr) minmax(78px, 0.65fr) minmax(78px, 0.65fr) 96px;
-}
-#db-llmstats .llm-model-card.is-loaded {
-    border-color: var(--llm-loaded-border);
-    animation: llmstats-loaded-card-pulse 2.4s ease-in-out infinite;
-}
-#db-llmstats .llm-model-card.is-loading {
-    border-color: var(--llm-busy-border);
-    animation: llmstats-loading-card-pulse 2.4s ease-in-out infinite;
-}
-#db-llmstats .llm-model-card.is-sleeping {
-    border-color: var(--llm-sleeping-border);
-    animation: llmstats-sleeping-card-pulse 2.4s ease-in-out infinite;
-}
-#db-llmstats .llm-model-main,
-#db-llmstats .llm-model-prop,
-#db-llmstats .llm-model-actions {
-    min-width: 0;
-    padding: 7px 8px;
-    border-right: 1px solid var(--llm-border-soft);
-}
-#db-llmstats .llm-model-actions {
-    border-right: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-}
-#db-llmstats .llm-model-card > :last-child {
-    border-right: 0;
-}
-#db-llmstats .llm-model-name {
-    margin: 0;
-    color: var(--llm-strong-text);
-    font-size: 12.5px;
-    line-height: 1.25;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-#db-llmstats .llm-button {
-    min-height: 26px;
-    padding: 0 8px;
-    border: 1px solid var(--llm-border);
-    background: var(--llm-tab-surface);
-    color: var(--llm-text);
-    cursor: pointer;
-    font-size: 12px;
-    font-family: inherit;
-}
-#db-llmstats .llm-model-action-button {
-    box-sizing: border-box;
-    flex: 1 1 auto;
-    max-width: 82px;
-    min-height: 24px;
-    margin: 0;
-    padding: 0 6px;
-    font-size: 11px;
-    line-height: 22px;
-    text-align: center;
+#db-llmstats .llm-cchip {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-}
-#db-llmstats .llm-button:hover:not(:disabled) {
-    color: var(--llm-accent);
-    border-color: var(--llm-accent);
-}
-#db-llmstats .llm-button.danger {
-    color: var(--llm-danger-text);
-    border-color: var(--llm-offline-border);
-}
-#db-llmstats .llm-button:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-#db-llmstats .llm-empty {
-    margin: 8px;
-    padding: 18px;
-    color: var(--llm-muted-text);
-    border: 1px dashed var(--llm-border);
-    background: var(--llm-tab-surface);
+    gap: 7px;
+    min-width: 0;
+    padding: 4px 10px 4px 8px;
+    border: 1px solid var(--llm-line-soft);
+    background: var(--llm-sink);
     font-size: 12px;
+    color: var(--ut-text);
 }
-#llmstats-footer {
-    margin-top: 5px;
-    font-size: 10px;
-    color: var(--llm-footer-text);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
+#db-llmstats .llm-cchip b {
+    white-space: nowrap;
 }
-@keyframes llmstats-status-mark-pulse {
-    0%,
-    100% {
-        opacity: 0.55;
-        box-shadow: 0 0 3px rgba(76, 175, 80, 0.18);
-    }
-    50% {
-        opacity: 1;
-        box-shadow: 0 0 9px rgba(76, 175, 80, 0.48);
-    }
+#db-llmstats .llm-cchip span:last-child {
+    color: var(--ut-text-alt);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
-@keyframes llmstats-status-pulse {
-    0%,
-    100% {
-        opacity: 0.55;
-        box-shadow: 0 0 3px rgba(76, 175, 80, 0.18);
+
+@container llmstats (max-width: 470px) {
+    #db-llmstats .llm-row {
+        display: flex;
+        flex-wrap: wrap;
+        row-gap: 6px;
+        column-gap: 8px;
     }
-    50% {
-        opacity: 1;
-        box-shadow: 0 0 10px rgba(76, 175, 80, 0.52);
+    #db-llmstats .llm-row-name {
+        order: 0;
+        flex: 1 1 0;
     }
-}
-@keyframes llmstats-loaded-card-pulse {
-    0%,
-    100% {
-        box-shadow: 0 0 0 rgba(76, 175, 80, 0);
+    #db-llmstats .llm-row-state {
+        order: 1;
     }
-    50% {
-        box-shadow: 0 0 11px rgba(76, 175, 80, 0.34);
+    #db-llmstats .llm-row-break {
+        display: block;
+        order: 2;
+        flex-basis: 100%;
+        height: 0;
     }
-}
-@keyframes llmstats-loading-card-pulse {
-    0%,
-    100% {
-        box-shadow: 0 0 0 rgba(215, 170, 69, 0);
+    #db-llmstats .llm-row-val {
+        order: 3;
     }
-    50% {
-        box-shadow: 0 0 11px rgba(215, 170, 69, 0.34);
+    #db-llmstats .llm-row-act {
+        order: 4;
+        margin-left: auto;
     }
-}
-@keyframes llmstats-sleeping-card-pulse {
-    0%,
-    100% {
-        box-shadow: 0 0 0 rgba(46, 109, 164, 0);
+    #db-llmstats .llm-row .llm-lbl {
+        display: none;
     }
-    50% {
-        box-shadow: 0 0 11px rgba(46, 109, 164, 0.34);
+    #db-llmstats .llm-spd-rows {
+        display: flex;
+        gap: 4px;
+        align-items: baseline;
     }
-}
-@container (max-width: 560px) {
-    #db-llmstats .llm-server-status {
-        grid-template-columns: 1fr 1fr;
+    #db-llmstats .llm-spd-rows > :nth-child(3) {
+        margin-left: 6px;
     }
-    #db-llmstats .llm-status-cell:first-child {
+    #db-llmstats .llm-act {
+        min-width: 0;
+        height: 24px;
+        padding: 0 8px;
+    }
+    #db-llmstats .llm-metrics {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    #db-llmstats .llm-metrics > .llm-m:first-child {
         grid-column: 1 / -1;
     }
-}
-@container (max-width: 500px) {
-    #db-llmstats .llm-model-card.props-3 {
-        grid-template-columns: minmax(0, 1fr);
+    #db-llmstats .llm-metrics > .llm-m:nth-child(2) {
+        border-left: 0;
     }
-    #db-llmstats .llm-model-card.props-3.has-actions {
-        grid-template-columns: minmax(0, 1fr) 96px;
+    #db-llmstats .llm-metrics > .llm-m:nth-child(n+2) {
+        border-top: 1px solid var(--llm-line-soft);
     }
-    #db-llmstats .llm-model-card.props-3 .llm-model-prop {
+    #db-llmstats .llm-segbtn .llm-count {
         display: none;
     }
-}
-@container (max-width: 420px) {
-    #db-llmstats .llm-model-card.props-2 {
-        grid-template-columns: minmax(0, 1fr);
+    #db-llmstats .llm-segbtn {
+        padding: 6px 4px;
+        gap: 5px;
     }
-    #db-llmstats .llm-model-card.props-2.has-actions {
-        grid-template-columns: minmax(0, 1fr) 96px;
-    }
-    #db-llmstats .llm-model-card.props-2 .llm-model-prop {
-        display: none;
-    }
-}
-@container (max-width: 340px) {
-    #db-llmstats .llm-model-card.props-1 {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    #db-llmstats .llm-model-card.props-1.has-actions {
-        grid-template-columns: minmax(0, 1fr) 96px;
-    }
-    #db-llmstats .llm-model-card.props-1 .llm-model-prop {
+    #db-llmstats .llm-hide-sm {
         display: none;
     }
 }
@@ -601,12 +846,25 @@ EOT;
     var llmstatsServersById = {};
     var llmstatsModelScrollByServer = {};
     var llmstatsPanelCache = {};
+    var llmstatsLastUpdate = '';
 
-    var llmstatsPropOrder = [
-        { field: 'quant', prop: 'quant', label: 'Quant' },
-        { field: 'memory', prop: 'memory', label: 'Memory' },
-        { field: 'busy', prop: 'state', label: 'State' }
+    // Value columns in display order; at most two are shown so the name keeps its room.
+    var llmstatsValueFields = [
+        { field: 'quant', label: 'Quant', width: '66px' },
+        { field: 'memory', label: 'Memory', width: '70px' },
+        { field: 'speed', label: 'Speed', width: '92px' },
+        { field: 'context', label: 'Context', width: '60px' }
     ];
+    var llmstatsMaxValueFields = 2;
+
+    var llmstatsIcons = {
+        unload: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 21 14H3z"/><rect x="3" y="17" width="18" height="3"/></svg>',
+        load: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>',
+        wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"/></svg>',
+        retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',
+        pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>',
+        offline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><path d="M12 19h.01"/><path d="M3 3l18 18"/></svg>'
+    };
 
     function llmstats_text(key, fallback) {
         return llmstatsText && llmstatsText[key] ? llmstatsText[key] : fallback;
@@ -631,121 +889,14 @@ EOT;
         return fieldToken ? String(fieldToken) : llmstatsCsrf;
     }
 
-    function llmstats_tab_class(server) {
-        return server.status === 'online' ? 'is-online' : 'is-offline';
+    function llmstats_icon_button(classes, icon, label) {
+        return $('<button>').attr('type', 'button').addClass('llm-act ' + classes).html(llmstatsIcons[icon]).append($('<span>').text(label));
     }
 
-    function llmstats_build_chips(servers) {
-        var chips = $('#llmstats-chips');
-        chips.empty();
-        (servers || []).forEach(function(server) {
-            var chip = $('<div>')
-                .addClass('llm-chip')
-                .addClass(server.status === 'online' ? 'is-online' : 'is-offline');
-            $('<span>').addClass('llm-dot').addClass(server.dot || 'offline').appendTo(chip);
-            $('<span>').addClass('llm-chip-name').text(server.name || '').appendTo(chip);
-            $('<span>').addClass('llm-chip-meta').text(server.chipMeta || '').appendTo(chip);
-            chips.append(chip);
-        });
-    }
-
-    function llmstats_update_tab_edge_fades() {
-        var tabShell = document.getElementById('llmstats-tab-shell');
-        var tabBar = document.getElementById('llmstats-tab-bar');
-        if (!tabShell || !tabBar) return;
-
-        var maxScroll = tabBar.scrollWidth - tabBar.clientWidth;
-        tabShell.classList.toggle('has-left-overflow', tabBar.scrollLeft > 1);
-        tabShell.classList.toggle('has-right-overflow', maxScroll - tabBar.scrollLeft > 1);
-    }
-
-    function llmstats_find_tab(tabBar, serverId) {
-        return tabBar.find('.llm-tab').filter(function() {
-            return $(this).data('server-id') === serverId;
-        }).first();
-    }
-
-    function llmstats_place_tab(tabBar, tab, index) {
-        var tabEl = tab[0];
-        var currentEl = tabBar.children('.llm-tab').get(index);
-        if (currentEl === tabEl) return;
-
-        if (currentEl) {
-            tab.insertBefore(currentEl);
-        } else if (tabEl.parentNode !== tabBar[0] || tabEl !== tabBar.children('.llm-tab').last()[0]) {
-            tabBar[0].appendChild(tabEl);
-        }
-    }
-
-    function llmstats_update_tabs(servers) {
-        var tabBar = $('#llmstats-tab-bar');
-        var seen = {};
-
-        (servers || []).forEach(function(server, index) {
-            var tab = llmstats_find_tab(tabBar, server.id);
-
-            if (tab.length === 0) {
-                tab = $('<div>')
-                    .addClass('llm-tab')
-                    .attr('role', 'tab')
-                    .attr('tabindex', '-1')
-                    .attr('aria-selected', 'false');
-
-                $('<span>').addClass('llm-tab-status-mark').appendTo(tab);
-                $('<span>').addClass('llm-tab-selected-mark').appendTo(tab);
-                $('<span>').addClass('llm-tab-label').appendTo(tab);
-            }
-
-            seen[server.id] = true;
-            tab.removeClass('is-online is-offline')
-                .addClass(llmstats_tab_class(server))
-                .data('server-id', server.id)
-                .attr('id', 'llmstats-tab-' + server.id)
-                .attr('aria-controls', 'llmstats-panel-' + server.id)
-                .attr('aria-label', server.name || '');
-
-            var label = tab.find('.llm-tab-label');
-            if (label.text() !== (server.name || '')) {
-                label.text(server.name || '');
-            }
-
-            llmstats_place_tab(tabBar, tab, index);
-        });
-
-        tabBar.find('.llm-tab').each(function() {
-            var tab = $(this);
-            if (!seen[tab.data('server-id')]) {
-                tab.remove();
-            }
-        });
-    }
-
-    function llmstats_build_status_card(server) {
-        var card = $('<div>').addClass('llm-server-status');
-
-        var nameCell = $('<div>').addClass('llm-status-cell');
-        var nameRow = $('<div>').addClass('llm-status-name');
-        $('<span>').addClass('llm-dot').addClass(server.dot || 'offline').appendTo(nameRow);
-        nameRow.append(document.createTextNode(server.name || ''));
-        nameCell.append(nameRow);
-        $('<div>').addClass('llm-status-url').text(server.url || '').appendTo(nameCell);
-        card.append(nameCell);
-
-        (server.summary || []).slice(0, 4).forEach(function(cell) {
-            var statusCell = $('<div>').addClass('llm-status-cell');
-            $('<div>').addClass('llm-label').text(cell.label || '').appendTo(statusCell);
-            $('<div>').addClass('llm-value').text(cell.value || '').appendTo(statusCell);
-            card.append(statusCell);
-        });
-
-        return card;
-    }
-
-    function llmstats_enabled_props(server) {
-        var fields = server.fields || [];
-        return llmstatsPropOrder.filter(function(entry) {
-            return fields.indexOf(entry.field) !== -1;
-        });
+    function llmstats_orb_class(server) {
+        if (server.status !== 'online') return 'is-err';
+        if (server.paused) return 'is-warn';
+        return server.dot === 'busy' ? 'is-ok is-live' : 'is-ok';
     }
 
     function llmstats_model_actions_enabled(server) {
@@ -753,74 +904,296 @@ EOT;
         return fields.indexOf('actions') !== -1 && !!(server && server.supportsModelActions);
     }
 
-    function llmstats_build_model_card(server, model, enabledProps) {
-        var actionsEnabled = llmstats_model_actions_enabled(server);
-        var card = $('<article>')
-            .addClass('llm-model-card')
-            .addClass('props-' + Math.min(enabledProps.length, 3))
-            .toggleClass('has-actions', actionsEnabled);
+    function llmstats_build_chips(servers) {
+        var chips = $('#llmstats-chips');
+        chips.empty();
+        (servers || []).forEach(function(server) {
+            var chip = $('<div>').addClass('llm-cchip');
+            $('<span>').addClass('llm-orb').addClass(llmstats_orb_class(server)).appendTo(chip);
+            $('<b>').text(server.name || '').appendTo(chip);
+            $('<span>').text(server.chipMeta || '').appendTo(chip);
+            chips.append(chip);
+        });
+    }
 
-        if (model.loaded) {
-            card.addClass('is-loaded');
-        }
-        if (model.state === 'busy') {
-            card.addClass('is-busy');
-        }
-        if (model.state === 'loading') {
-            card.addClass('is-loading');
-        }
-        if (model.state === 'sleeping') {
-            card.addClass('is-sleeping');
-        }
+    function llmstats_find_tab(serverId) {
+        return $('#llmstats-seg').find('.llm-segbtn').filter(function() {
+            return $(this).data('server-id') === serverId;
+        }).first();
+    }
 
-        var main = $('<div>').addClass('llm-model-main');
-        $('<h4>').addClass('llm-model-name').text(model.name || '').attr('title', model.name || '').appendTo(main);
-        card.append(main);
+    function llmstats_update_tabs(servers) {
+        var bar = $('#llmstats-seg');
+        var seen = {};
 
-        enabledProps.forEach(function(entry) {
-            var prop = $('<div>').addClass('llm-model-prop');
-            $('<div>').addClass('llm-label').text(entry.label).appendTo(prop);
-            $('<div>').addClass('llm-value').text((model.props || {})[entry.prop] || 'Unavailable').appendTo(prop);
-            card.append(prop);
+        (servers || []).forEach(function(server, index) {
+            var tab = llmstats_find_tab(server.id);
+            if (tab.length === 0) {
+                tab = $('<button>')
+                    .attr('type', 'button')
+                    .addClass('llm-segbtn')
+                    .attr('role', 'tab')
+                    .attr('tabindex', '-1')
+                    .attr('aria-selected', 'false');
+            }
+            seen[server.id] = true;
+
+            var online = server.status === 'online';
+            tab.data('server-id', server.id)
+                .attr('id', 'llmstats-tab-' + server.id)
+                .attr('aria-controls', 'llmstats-panel-' + server.id)
+                .empty()
+                .append($('<span>').addClass('llm-orb').addClass(llmstats_orb_class(server)))
+                .append($('<span>').text(server.name || ''))
+                .append($('<span>').addClass('llm-count').toggleClass('is-err', !online)
+                    .text(online ? server.loadedCount + '/' + server.modelCount : 'off'));
+
+            var current = bar.children('.llm-segbtn').get(index);
+            if (current !== tab[0]) {
+                if (current) {
+                    tab.insertBefore(current);
+                } else {
+                    bar.append(tab);
+                }
+            }
         });
 
-        if (actionsEnabled) {
-            var actions = $('<div>').addClass('llm-model-actions');
-            if (model.canUnload && model.loaded) {
-                $('<button>')
-                    .addClass('llm-button danger llm-model-action-button llmstats-unload-model')
-                    .attr('type', 'button')
-                    .attr('data-server-id', server.id)
-                    .attr('data-model', model.name || '')
-                    .text(llmstats_text('unload', 'Unload'))
-                    .appendTo(actions);
-            } else if (!model.loaded) {
-                var canLoad = !!model.canLoad;
-                var loadTitle = canLoad
-                    ? ''
-                    : (model.loadUnavailableReason || llmstats_text('loadUnavailable', 'Loading this model is not supported by this server mode.'));
-                $('<button>')
-                    .addClass('llm-button llm-model-action-button')
-                    .toggleClass('llmstats-load-model', canLoad)
-                    .toggleClass('llmstats-load-disabled', !canLoad)
-                    .attr('type', 'button')
-                    .attr('data-server-id', server.id)
-                    .attr('data-model', model.name || '')
-                    .prop('disabled', !canLoad)
-                    .attr('title', loadTitle)
-                    .text(llmstats_text('load', 'Load'))
-                    .appendTo(actions);
+        bar.find('.llm-segbtn').each(function() {
+            if (!seen[$(this).data('server-id')]) {
+                $(this).remove();
             }
-            card.append(actions);
+        });
+    }
+
+    function llmstats_build_metrics(server) {
+        var strip = $('<div>').addClass('llm-metrics');
+        (server.metrics || []).slice(0, 3).forEach(function(metric, index) {
+            var cell = $('<div>').addClass('llm-m');
+            $('<div>').addClass('llm-k').text(metric.label || '').appendTo(cell);
+            var value = $('<div>').addClass('llm-v').text(metric.value || '');
+            if (metric.tone) value.addClass('is-' + metric.tone);
+            if (String(metric.value || '').length > 8) value.addClass('is-text');
+            if (metric.small) value.append(' ').append($('<small>').text(metric.small));
+            cell.append(value);
+
+            if (metric.pips) {
+                var pips = $('<div>').addClass('llm-pips');
+                (server.models || []).slice(0, 12).forEach(function(model) {
+                    var pip = $('<i>');
+                    if (model.loaded) pip.addClass('is-ok');
+                    else if (model.state === 'loading') pip.addClass('is-warn');
+                    pips.append(pip);
+                });
+                cell.append(pips);
+            }
+            if (metric.note || (index === 0 && server.uiUrl)) {
+                var note = $('<div>').addClass('llm-note').text(metric.note || '');
+                if (index === 0 && server.uiUrl && server.status === 'online') {
+                    note.append(' · ').append($('<a>').attr('href', server.uiUrl).attr('target', '_blank').attr('rel', 'noopener noreferrer').attr('title', server.uiUrl).text(llmstats_text('openUi', 'UI') + ' ↗'));
+                }
+                cell.append(note);
+            }
+            strip.append(cell);
+        });
+        return strip;
+    }
+
+    function llmstats_value_fields(server) {
+        var fields = server.fields || [];
+        return llmstatsValueFields.filter(function(entry) {
+            return fields.indexOf(entry.field) !== -1;
+        }).slice(0, llmstatsMaxValueFields);
+    }
+
+    function llmstats_pill(model) {
+        var pill = $('<span>').addClass('llm-pill');
+        var state = model.state || 'available';
+        if (state === 'busy') {
+            pill.addClass('is-busy').append($('<span>').addClass('llm-eq').append('<i></i><i></i><i></i>'));
+        } else if (state === 'loaded') {
+            pill.addClass('is-ok');
+        } else if (state === 'loading') {
+            pill.addClass('is-warn');
+        } else if (state === 'sleeping') {
+            pill.addClass('is-info');
+        } else if (state === 'failed') {
+            pill.addClass('is-err');
+        } else {
+            pill.addClass('is-off');
+        }
+        return pill.append(document.createTextNode(model.stateLabel || ''));
+    }
+
+    function llmstats_spark(history) {
+        var values = (history || []).filter(function(value) { return typeof value === 'number'; });
+        if (values.length === 0) return null;
+        var max = Math.max.apply(null, values) || 1;
+        var spark = $('<span>').addClass('llm-spark llm-hide-sm').attr('title', 'TG t/s, last ' + history.length + ' requests');
+        history.forEach(function(value) {
+            var bar = $('<i>');
+            if (typeof value === 'number') {
+                bar.css('height', Math.max(2, Math.round(value / max * 12)) + 'px');
+            } else {
+                bar.addClass('is-gap');
+            }
+            spark.append(bar);
+        });
+        return spark;
+    }
+
+    function llmstats_value_cell(entry, model) {
+        var props = model.props || {};
+        var cell = $('<div>').addClass('llm-row-val');
+        $('<span>').addClass('llm-lbl').text(entry.label).appendTo(cell);
+        if (entry.field === 'speed') {
+            var speed = props.speed || {};
+            var rows = $('<div>').addClass('llm-spd-rows');
+            ['pp', 'tg'].forEach(function(key) {
+                var value = speed[key] || '–';
+                rows.append($('<span>').text(key.toUpperCase()));
+                var span = $('<span>').text(value);
+                if (value !== '–') span.append(' ').append($('<small>').text('t/s'));
+                rows.append(span);
+            });
+            return cell.append(rows);
+        }
+        var text = props[entry.field];
+        if (!text || text === 'Unavailable') text = '–';
+        return cell.append($('<span>').addClass('llm-val').text(text));
+    }
+
+    function llmstats_action_cell(server, model) {
+        var cell = $('<div>').addClass('llm-row-act');
+        var name = model.name || '';
+        if (model.loaded && model.canUnload) {
+            llmstats_icon_button('llmstats-unload-model', 'unload', llmstats_text('unload', 'Unload'))
+                .attr('data-server-id', server.id).attr('data-model', name).appendTo(cell);
+        } else if (model.state === 'loading') {
+            llmstats_icon_button('is-wait', 'wait', llmstats_text('wait', 'Wait')).prop('disabled', true)
+                .attr('title', model.loadUnavailableReason || '').appendTo(cell);
+        } else if (!model.loaded && model.state !== 'remote') {
+            var canLoad = !!model.canLoad;
+            llmstats_icon_button('is-load', 'load', llmstats_text('load', 'Load'))
+                .toggleClass('llmstats-load-model', canLoad)
+                .attr('data-server-id', server.id).attr('data-model', name)
+                .prop('disabled', !canLoad)
+                .attr('title', canLoad ? '' : (model.loadUnavailableReason || llmstats_text('loadUnavailable', 'Loading is not supported.')))
+                .appendTo(cell);
+        }
+        return cell;
+    }
+
+    function llmstats_build_row(server, model, layout) {
+        var row = $('<div>').addClass('llm-row');
+        row[0].style.setProperty('--llm-cols', layout.cols);
+        var quiet = !model.loaded && model.state !== 'loading';
+        row.toggleClass('is-quiet', quiet);
+
+        var name = $('<div>').addClass('llm-row-name');
+        $('<div>').addClass('llm-name').text(model.name || '').attr('title', model.name || '').appendTo(name);
+        var meta = $('<div>').addClass('llm-meta');
+        var info = model.meta || {};
+        (info.chips || []).forEach(function(chip) {
+            $('<span>').addClass('llm-chip').text(chip).appendTo(meta);
+        });
+        if (info.text) $('<span>').text(info.text).appendTo(meta);
+        if (layout.spark) {
+            var spark = llmstats_spark(model.spark);
+            if (spark) meta.append(spark);
+        }
+        name.append(meta);
+        row.append(name);
+
+        layout.values.forEach(function(entry) {
+            row.append(llmstats_value_cell(entry, model));
+        });
+        if (layout.state) {
+            row.append($('<div>').addClass('llm-row-state').append(llmstats_pill(model)));
+        }
+        if (layout.actions) {
+            row.append(llmstats_action_cell(server, model));
+        }
+        row.append($('<div>').addClass('llm-row-break'));
+        return row;
+    }
+
+    function llmstats_group_titles(type) {
+        if (type === 'llama-swap') return { active: 'Running', idle: 'Stopped' };
+        if (type === 'llama-server') return { active: 'Loaded', idle: 'Available' };
+        return { active: 'Active', idle: 'Available' };
+    }
+
+    function llmstats_build_models(server) {
+        var values = llmstats_value_fields(server);
+        var fields = server.fields || [];
+        var layout = {
+            values: values,
+            state: fields.indexOf('busy') !== -1,
+            actions: llmstats_model_actions_enabled(server),
+            spark: fields.indexOf('speed') !== -1
+        };
+        layout.cols = ['minmax(0, 1fr)']
+            .concat(values.map(function(entry) { return entry.width; }))
+            .concat(layout.state ? ['92px'] : [])
+            .concat(layout.actions ? ['88px'] : [])
+            .join(' ');
+
+        var groups = { active: [], idle: [], peers: [] };
+        (server.models || []).forEach(function(model) {
+            if (model.state === 'remote') groups.peers.push(model);
+            else if (model.loaded || model.state === 'loading') groups.active.push(model);
+            else groups.idle.push(model);
+        });
+
+        var titles = llmstats_group_titles(server.type);
+        var wrap = $('<div>').addClass('llm-models');
+        [['active', titles.active], ['idle', titles.idle], ['peers', 'Peers']].forEach(function(group) {
+            var models = groups[group[0]];
+            if (models.length === 0) return;
+            $('<div>').addClass('llm-group').text(group[1] + ' · ' + models.length).appendTo(wrap);
+            var list = $('<div>').addClass('llm-list');
+            models.forEach(function(model) {
+                list.append(llmstats_build_row(server, model, layout));
+            });
+            wrap.append(list);
+        });
+        return wrap;
+    }
+
+    function llmstats_build_offline(server) {
+        var host = server.hostLabel || server.url || '';
+        var title, text;
+        if (server.status === 'auth') {
+            title = llmstats_text('authFailed', 'Authentication failed');
+            text = llmstats_format(llmstats_text('authFailedText', '%1 rejected the request.'), [host]);
+        } else if (server.status === 'error') {
+            title = llmstats_format(llmstats_text('serverError', '%1 answered with an error'), [server.name || host]);
+            text = llmstats_format(llmstats_text('serverErrorText', '%1 returned %2.'), [host, server.error || 'an error']);
+        } else {
+            title = llmstats_format(llmstats_text('unreachable', "Can't reach %1"), [server.name || host]);
+            text = llmstats_format(llmstats_text('unreachableText', 'No response from %1.'), [host]);
         }
 
-        return card;
+        var box = $('<div>').addClass('llm-empty');
+        $('<div>').addClass('llm-empty-ico').html(llmstatsIcons.offline).appendTo(box);
+        $('<div>').addClass('llm-empty-title').text(title).appendTo(box);
+        $('<div>').addClass('llm-empty-text').text(text).appendTo(box);
+        if (refreshEnabled && refreshInterval > 0) {
+            var retry = $('<div>').addClass('llm-retry');
+            $('<span>').addClass('llm-bar').append($('<span>').css('animation-duration', refreshInterval + 'ms')).appendTo(retry);
+            $('<div>').addClass('llm-retry-lbl').text(llmstats_format(llmstats_text('retrying', 'Retrying every %1 s'), [Math.round(refreshInterval / 1000)])).appendTo(retry);
+            box.append(retry);
+        }
+        var actions = $('<div>').addClass('llm-empty-actions');
+        llmstats_icon_button('is-load llmstats-retry', 'retry', llmstats_text('retryNow', 'Retry now')).appendTo(actions);
+        $('<a>').addClass('llm-act').attr('href', '/Settings/LLMStatsSettings').text(llmstats_text('openSettings', 'Open settings')).appendTo(actions);
+        return box.append(actions);
     }
 
     function llmstats_save_model_scrolls() {
         $('#llmstats-panels').find('.llm-panel').each(function() {
             var panel = $(this);
-            var list = panel.find('.llm-model-list');
+            var list = panel.find('.llm-models');
             var serverId = panel.data('server-id');
             if (serverId && list.length > 0) {
                 llmstatsModelScrollByServer[serverId] = list.scrollTop();
@@ -855,20 +1228,16 @@ EOT;
             }
 
             panel.empty();
-            panel.append(llmstats_build_status_card(server));
+            panel.append(llmstats_build_metrics(server));
 
             if (server.status !== 'online') {
-                $('<div>').addClass('llm-empty').text(llmstats_text('offlineHint', 'This configured server is offline. Please check the settings or server for issues.')).appendTo(panel);
+                panel.append(llmstats_build_offline(server));
             } else if (!server.models || server.models.length === 0) {
-                $('<div>').addClass('llm-empty').text(llmstats_text('noModels', 'No models found on this server.')).appendTo(panel);
+                $('<div>').addClass('llm-empty').append($('<div>').addClass('llm-empty-text').text(llmstats_text('noModels', 'No models found on this server.'))).appendTo(panel);
             } else {
-                var list = $('<div>').addClass('llm-model-list');
-                var enabledProps = llmstats_enabled_props(server);
-                server.models.forEach(function(model) {
-                    list.append(llmstats_build_model_card(server, model, enabledProps));
-                });
-                panel.append(list);
-                list.scrollTop(llmstatsModelScrollByServer[server.id] || 0);
+                var models = llmstats_build_models(server);
+                panel.append(models);
+                models.scrollTop(llmstatsModelScrollByServer[server.id] || 0);
             }
 
             panels.append(panel);
@@ -887,7 +1256,7 @@ EOT;
         window.setTimeout(function() {
             panels.find('.llm-panel').each(function() {
                 var panel = $(this);
-                var list = panel.find('.llm-model-list');
+                var list = panel.find('.llm-models');
                 var serverId = panel.data('server-id');
                 if (serverId && list.length > 0) {
                     list.scrollTop(llmstatsModelScrollByServer[serverId] || 0);
@@ -896,29 +1265,62 @@ EOT;
         }, 0);
     }
 
-    function llmstats_update_unload_all_button() {
-        var button = $('#llmstats-unload-all');
-        var selectedId = $('#llmstats-tab-bar').find('.llm-tab.is-selected').data('server-id');
-        var server = selectedId ? llmstatsServersById[selectedId] : null;
-        var enabled = !!(server && server.status === 'online' && server.loadedCount > 0 && llmstats_model_actions_enabled(server) && !llmstatsActionPending);
+    function llmstats_selected_server() {
+        var selectedId = $('#llmstats-seg').find('.llm-segbtn.is-selected').data('server-id');
+        return selectedId ? llmstatsServersById[selectedId] : null;
+    }
 
-        button.prop('disabled', !enabled);
-        button.toggle(!!(server && llmstats_model_actions_enabled(server)));
-        button.data('server-id', server ? server.id : '');
+    function llmstats_update_footer() {
+        var server = llmstats_selected_server();
+        var actions = !!(server && llmstats_model_actions_enabled(server));
+        var unloadAll = $('#llmstats-unload-all');
+        unloadAll.prop('disabled', !(actions && server.status === 'online' && server.loadedCount > 0 && !llmstatsActionPending));
+        unloadAll.toggle(actions);
+        unloadAll.data('server-id', server ? server.id : '');
+
+        var pause = $('#llmstats-pause');
+        var canPause = actions && server.status === 'online' && !!server.supportsPause;
+        pause.toggle(canPause);
+        if (canPause) {
+            pause.html(llmstatsIcons[server.paused ? 'load' : 'pause'])
+                .append($('<span>').text(server.paused ? llmstats_text('resume', 'Resume') : llmstats_text('pause', 'Pause')))
+                .toggleClass('is-load', !!server.paused)
+                .data('server-id', server.id)
+                .data('paused', !!server.paused)
+                .prop('disabled', llmstatsActionPending);
+        }
+
+        var live = $('#llmstats-live').empty();
+        if (!llmstatsLastUpdate) return;
+        if (refreshEnabled && refreshInterval > 0) {
+            live.append($('<span>').addClass('llm-orb is-ok is-live'))
+                .append($('<b>').text(llmstats_text('live', 'Live')))
+                .append($('<span>').text('· ' + llmstats_format(llmstats_text('updated', 'updated %1'), [llmstatsLastUpdate]))
+                    .append($('<span>').addClass('llm-hide-sm').text(' · ' + llmstats_format(llmstats_text('every', 'every %1 s'), [Math.round(refreshInterval / 1000)]))));
+        } else {
+            live.text(llmstats_format(llmstats_text('lastUpdate', 'Last update: %1'), [llmstatsLastUpdate]));
+        }
+    }
+
+    function llmstats_update_subtitle(servers) {
+        var loaded = 0;
+        var online = 0;
+        (servers || []).forEach(function(server) {
+            if (server.status === 'online') online++;
+            loaded += server.loadedCount || 0;
+        });
+        $('#llmstats-subtitle').text((servers || []).length === 0 ? '' : llmstats_format(llmstats_text('subtitle', '%1 loaded · %2 of %3 servers online'), [loaded, online, servers.length]));
     }
 
     function llmstats_select_tab(tab) {
         var selectedTab = $(tab);
         if (selectedTab.length === 0) return;
 
-        var tabBar = $('#llmstats-tab-bar');
         var serverId = selectedTab.data('server-id');
-
-        tabBar.find('.llm-tab')
+        $('#llmstats-seg').find('.llm-segbtn')
             .removeClass('is-selected')
             .attr('aria-selected', 'false')
             .attr('tabindex', '-1');
-
         selectedTab
             .addClass('is-selected')
             .attr('aria-selected', 'true')
@@ -929,24 +1331,23 @@ EOT;
             panel.toggleClass('is-selected', panel.data('server-id') === serverId);
         });
 
-        llmstats_update_unload_all_button();
+        llmstats_update_footer();
     }
 
     function llmstats_render_empty_state(message) {
-        $('#llmstats-tab-bar').empty();
-        $('#llmstats-panels').empty().append($('<div>').addClass('llm-empty').text(message));
+        $('#llmstats-seg').empty();
+        $('#llmstats-panels').empty().append($('<div>').addClass('llm-empty').append($('<div>').addClass('llm-empty-text').text(message)));
         llmstats_build_chips([]);
+        llmstats_update_subtitle([]);
         llmstatsServersById = {};
         llmstatsPanelCache = {};
         llmstatsModelScrollByServer = {};
-        llmstats_update_unload_all_button();
-        $('#llmstats-timestamp').text(new Date().toLocaleTimeString());
-        llmstats_update_tab_edge_fades();
+        llmstatsLastUpdate = new Date().toLocaleTimeString();
+        llmstats_update_footer();
     }
 
     function llmstats_handle_tab_keydown(event) {
-        var tabBar = $('#llmstats-tab-bar');
-        var tabs = tabBar.find('.llm-tab');
+        var tabs = $('#llmstats-seg').find('.llm-segbtn');
         var currentIndex = tabs.index(this);
         var targetIndex = currentIndex;
 
@@ -958,10 +1359,6 @@ EOT;
             targetIndex = 0;
         } else if (event.key === 'End') {
             targetIndex = tabs.length - 1;
-        } else if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            llmstats_select_tab($(this));
-            return;
         } else {
             return;
         }
@@ -989,8 +1386,7 @@ EOT;
                 return;
             }
 
-            var tabBar = $('#llmstats-tab-bar');
-            var previouslySelected = tabBar.find('.llm-tab.is-selected').data('server-id');
+            var previouslySelected = $('#llmstats-seg').find('.llm-segbtn.is-selected').data('server-id');
 
             llmstatsServersById = {};
             servers.forEach(function(server) {
@@ -1000,21 +1396,16 @@ EOT;
             llmstats_update_tabs(servers);
             llmstats_update_panels(servers);
             llmstats_build_chips(servers);
+            llmstats_update_subtitle(servers);
+            llmstatsLastUpdate = new Date().toLocaleTimeString();
 
-            var selectedTab = llmstats_find_tab(tabBar, previouslySelected);
-            if (selectedTab.length > 0) {
-                llmstats_select_tab(selectedTab);
-            } else {
-                llmstats_select_tab(tabBar.find('.llm-tab').first());
-            }
-
-            llmstats_update_tab_edge_fades();
-            $('#llmstats-timestamp').text(new Date().toLocaleTimeString());
+            var selectedTab = llmstats_find_tab(previouslySelected);
+            llmstats_select_tab(selectedTab.length > 0 ? selectedTab : $('#llmstats-seg').find('.llm-segbtn').first());
         }).fail(function(jqXHR, textStatus, errorThrown) {
             console.error('LLMStats AJAX Error:', textStatus, errorThrown);
             llmstatsPanelCache = {};
             $('#llmstats-panels').empty().append(
-                $('<div>').addClass('llm-empty').text(llmstats_text('loadError', 'Error loading server states.'))
+                $('<div>').addClass('llm-empty').append($('<div>').addClass('llm-empty-text').text(llmstats_text('loadError', 'Error loading server states.')))
             );
         }).always(function() {
             llmstatsRequest = null;
@@ -1035,7 +1426,7 @@ EOT;
         if (llmstatsActionPending) return;
 
         llmstatsActionPending = true;
-        llmstats_update_unload_all_button();
+        llmstats_update_footer();
         data.csrf_token = llmstats_get_csrf_token();
 
         $.ajax({
@@ -1049,22 +1440,26 @@ EOT;
             timeout: 65000
         }).done(function(response) {
             if (!response || response.ok !== true) {
-                window.alert((response && response.error) ? response.error : llmstats_text('actionFailed', 'Unload request failed.'));
+                window.alert((response && response.error) ? response.error : llmstats_text('actionFailed', 'Model action failed.'));
             }
         }).fail(function(xhr) {
-            var message = llmstats_text('actionFailed', 'Unload request failed.');
+            var message = llmstats_text('actionFailed', 'Model action failed.');
             if (xhr && xhr.responseJSON && xhr.responseJSON.error) {
                 message = xhr.responseJSON.error;
             } else if (xhr && xhr.responseText) {
                 message = xhr.responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
             } else if (xhr && xhr.status) {
-                message = 'Unload request failed. HTTP ' + xhr.status;
+                message = 'Model action failed. HTTP ' + xhr.status;
             }
             window.alert(message);
         }).always(function() {
             llmstatsActionPending = false;
             window.setTimeout(llmstats_status, 1500);
         });
+    }
+
+    function llmstats_confirm(key, fallback, values) {
+        return !llmstatsConfirmUnload || window.confirm(llmstats_format(llmstats_text(key, fallback), values));
     }
 
     function llmstats_sync_collapsed_row() {
@@ -1079,75 +1474,76 @@ EOT;
     // Watch for Unraid's openClose toggling the content row, and swap in/out the chips row
     function llmstats_watch_collapse() {
         var contentRow = document.getElementById('llmstats-content-row');
-        var collapsedRow = document.getElementById('llmstats-collapsed-row');
-        if (!contentRow || !collapsedRow) return;
+        if (!contentRow) return;
 
         llmstats_sync_collapsed_row();
-
         var observer = new MutationObserver(llmstats_sync_collapsed_row);
-
         observer.observe(contentRow, { attributes: true, attributeFilter: ['style', 'hidden'] });
     }
 
     $(function() {
-        $('#llmstats-tab-bar')
-            .on('click', '.llm-tab', function() {
+        $('#llmstats-seg')
+            .on('click', '.llm-segbtn', function() {
                 llmstats_select_tab($(this));
             })
-            .on('keydown', '.llm-tab', llmstats_handle_tab_keydown)
-            .on('scroll', llmstats_update_tab_edge_fades);
+            .on('keydown', '.llm-segbtn', llmstats_handle_tab_keydown);
 
         $('#llmstats-panels').on('click', '.llmstats-unload-model', function() {
             var button = $(this);
-            var serverId = button.attr('data-server-id');
+            var server = llmstatsServersById[button.attr('data-server-id')];
             var model = button.attr('data-model');
-            var server = llmstatsServersById[serverId];
             if (!server || !model) return;
+            if (!llmstats_confirm('confirmUnload', 'Unload %1 from %2?', [model, server.name])) return;
 
-            if (llmstatsConfirmUnload) {
-                var message = llmstats_format(llmstats_text('confirmUnload', 'Unload %1 from %2?'), [model, server.name]);
-                if (!window.confirm(message)) return;
-            }
-
-            llmstats_run_action({ action: 'unload_model', server: serverId, model: model });
+            llmstats_run_action({ action: 'unload_model', server: server.id, model: model });
         });
 
         $('#llmstats-panels').on('click', '.llmstats-load-model', function() {
             var button = $(this);
-            var serverId = button.attr('data-server-id');
+            var server = llmstatsServersById[button.attr('data-server-id')];
             var model = button.attr('data-model');
-            var server = llmstatsServersById[serverId];
             if (!server || !model || button.prop('disabled')) return;
+            // A llama-swap load can stop other models in the same group.
+            if (server.type === 'llama-swap' && !llmstats_confirm('confirmLoadSwap', 'Load %1 on %2?', [model, server.name])) return;
 
-            llmstats_run_action({ action: 'load_model', server: serverId, model: model });
+            llmstats_run_action({ action: 'load_model', server: server.id, model: model });
         });
 
-        $('#llmstats-panels').on('scroll', '.llm-model-list', function() {
-            var panel = $(this).closest('.llm-panel');
-            var serverId = panel.data('server-id');
+        $('#llmstats-panels').on('click', '.llmstats-retry', function() {
+            llmstats_status();
+        });
+
+        $('#llmstats-panels').on('scroll', '.llm-models', function() {
+            var serverId = $(this).closest('.llm-panel').data('server-id');
             if (serverId) {
                 llmstatsModelScrollByServer[serverId] = $(this).scrollTop();
             }
         });
 
         $('#llmstats-unload-all').on('click', function() {
-            var serverId = $(this).data('server-id');
-            var server = llmstatsServersById[serverId];
+            var server = llmstatsServersById[$(this).data('server-id')];
             if (!server) return;
+            if (!llmstats_confirm('confirmUnloadAll', 'Unload all loaded models on %1?', [server.name])) return;
 
-            if (llmstatsConfirmUnload) {
-                var message = llmstats_format(llmstats_text('confirmUnloadAll', 'Unload all loaded models on %1?'), [server.name]);
-                if (!window.confirm(message)) return;
+            llmstats_run_action({ action: 'unload_all', server: server.id });
+        });
+
+        $('#llmstats-pause').on('click', function() {
+            var button = $(this);
+            var server = llmstatsServersById[button.data('server-id')];
+            if (!server) return;
+            if (button.data('paused')) {
+                llmstats_run_action({ action: 'resume_server', server: server.id });
+                return;
             }
+            if (!llmstats_confirm('confirmPause', 'Pause %1?', [server.name])) return;
 
-            llmstats_run_action({ action: 'unload_all', server: serverId });
+            llmstats_run_action({ action: 'pause_server', server: server.id });
         });
 
         $('#llmstats-refresh').on('click', function() {
             llmstats_status();
         });
-
-        window.addEventListener('resize', llmstats_update_tab_edge_fades);
 
         llmstats_watch_collapse();
 

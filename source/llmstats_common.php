@@ -108,7 +108,7 @@ function llmstats_theme_is_light()
 
 function llmstats_server_types()
 {
-    return ['auto', 'ollama', 'llama-server'];
+    return ['auto', 'ollama', 'llama-server', 'llama-swap'];
 }
 
 function llmstats_model_fields()
@@ -116,6 +116,8 @@ function llmstats_model_fields()
     return [
         'quant' => 'Quantization',
         'memory' => 'Memory',
+        'speed' => 'Speed (PP / TG)',
+        'context' => 'Context length',
         'busy' => 'Busy/idle state',
         'actions' => 'Load/unload'
     ];
@@ -217,8 +219,29 @@ function llmstats_normalize_server($server)
         'name' => $name,
         'url' => $url,
         'type' => $type,
-        'fields' => llmstats_normalize_model_fields($server['fields'] ?? null)
+        'fields' => llmstats_normalize_model_fields($server['fields'] ?? null),
+        'apiKey' => llmstats_sanitize_api_key($server['apiKey'] ?? '')
     ];
+}
+
+function llmstats_sanitize_api_key($key)
+{
+    // Header injection guard: the key ends up in an Authorization header.
+    $key = preg_replace('/[\x00-\x20\x7F]/', '', (string)$key);
+    if (!is_string($key) || strlen($key) > 512) {
+        return '';
+    }
+
+    return $key;
+}
+
+function llmstats_public_server($server)
+{
+    // Never hand the stored API key back to the browser.
+    $server['hasApiKey'] = ($server['apiKey'] ?? '') !== '';
+    unset($server['apiKey']);
+
+    return $server;
 }
 
 function llmstats_normalize_server_list($servers)
