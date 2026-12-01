@@ -4,6 +4,7 @@
 - Added an optional API key per server, sent as a Bearer token.
 - Redesigned the dashboard tile: server switcher, status strip, grouped model rows, state labels and clearer load/unload buttons.
 - Offline servers now show the cause with Retry now and Open settings buttons.
+- Rebuilt the settings page in Unraid's native layout: section title bars, label rows with inline help, a server table and Unraid checkboxes.
 
 ### 2026.06.23
 - Model card border is now yellow for loading models and light blue for sleeping models.
