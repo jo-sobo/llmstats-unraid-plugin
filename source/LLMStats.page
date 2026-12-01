@@ -208,6 +208,11 @@ EOT;
     display: block;
     flex: none;
 }
+/* Unraid sets white-space: nowrap on every table cell, and the tile lives in one. */
+#llmstats-content,
+#llmstats-chips {
+    white-space: normal;
+}
 #llmstats-content {
     container: llmstats / inline-size;
     color: var(--ut-text);
