@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name "llmstats">
  <!ENTITY author "jo-sobo">
- <!ENTITY version "2026.12.01a-dev">
+ <!ENTITY version "2026.12.01b-dev">
  <!ENTITY branch "dev">
  <!ENTITY gitURL "https://github.com/jo-sobo/llmstats-unraid-plugin">
  <!ENTITY supportURL "https://forums.unraid.net/topic/199438-plugin-llmstats">
@@ -13,7 +13,7 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&selfURL;" min="6.9.0" support="&supportURL;">
 
 <CHANGES>
-### 2026.12.01a-dev
+### 2026.12.01b-dev
 - Development build from the 'dev' branch. For testing purposes only.
 
 ### 2026.12.01
@@ -50,7 +50,7 @@
 
 <FILE Name="/boot/config/plugins/&name;/&name;-&version;.txz" Run="upgradepkg --install-new">
 <URL>&pluginURL;</URL>
-<MD5>5966f55700c547c3c2f9a01f89d4782e</MD5>
+<MD5>cb05447c4d170602af0e06ab6df93e9b</MD5>
 </FILE>
 
 <FILE Run="/bin/bash">
