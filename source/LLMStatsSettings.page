@@ -179,218 +179,145 @@ if (!is_string($field_order_js)) {
   background: var(--llm-settings-alert-bg);
   color: var(--llm-settings-alert-text);
 }
-.llmstats-settings-section {
-  padding: 20px 0;
-  border-bottom: 1px solid var(--llm-settings-border-soft);
+/* Unraid's default-base.css styles div.title, dl/dt/dd, inputs, selects, buttons,
+   label.checkbox and table.unraid. Only plugin-specific bits are defined here. */
+.llmstats-settings-page .llm-section-title {
+  margin-top: 2rem;
 }
-.llmstats-settings-section:last-of-type {
-  border-bottom: none;
+.llmstats-settings-page .title .right {
+  font-size: 1.2rem;
+  letter-spacing: 0;
+  color: var(--alt-text-color);
 }
-.llm-section-heading {
-  margin-bottom: 14px;
-}
-.llm-section-heading h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--llm-settings-text);
-}
-.llm-section-heading p {
-  margin: 5px 0 0;
-  color: var(--llm-settings-muted-text);
-}
-.llm-settings-grid {
-  display: grid;
-  gap: 14px;
-  max-width: 860px;
-}
-.llm-field {
-  display: grid;
-  grid-template-columns: minmax(190px, 260px) minmax(260px, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.llm-field label,
-.llm-field-title {
-  color: var(--llm-settings-strong-text);
-  font-weight: 600;
-  padding-top: 7px;
-}
-.llm-field-control {
-  min-width: 0;
-}
-.llm-field-control input[type="text"],
-.llm-field-control input[type="number"],
-.llm-field-control select {
-  max-width: 360px;
-  min-height: 30px;
-  color: var(--llm-settings-text);
-  background: var(--llm-settings-input-bg);
-  border: 1px solid var(--llm-settings-border);
-  padding: 3px 7px;
-}
-.llm-field-control input[type="number"] {
-  max-width: 160px;
-}
-.llm-field.is-invalid label {
-  color: var(--llm-settings-alert-text);
-}
-.llm-field.is-invalid label::after {
-  content: " required";
-  color: var(--llm-settings-alert-text);
-  font-size: 11px;
-  font-weight: 600;
-}
-.llm-field.is-invalid input,
-.llm-field.is-invalid select {
-  border-color: var(--llm-settings-alert-border);
-  box-shadow: inset 3px 0 0 var(--llm-settings-alert-border);
-}
-.llm-field-control input:focus,
-.llm-field-control select:focus,
-.llm-server-row:focus {
-  outline: 2px solid var(--llm-settings-focus);
-  outline-offset: -2px;
-}
-.llm-help {
-  margin: 6px 0 0;
-  color: var(--llm-settings-dim-text);
-  font-size: 12px;
-  line-height: 1.35;
-}
-.llm-check-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--llm-settings-strong-text);
-  cursor: pointer;
-  padding-top: 0;
-}
-.llm-check-row input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--llm-settings-accent);
-}
-.llm-server-panel,
-.llm-fields-panel {
-  max-width: 1040px;
-  width: 100%;
-  border: 1px solid var(--llm-settings-border);
-  background: var(--llm-settings-surface);
-}
-.llm-server-toolbar,
-.llm-fields-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 38px;
-  padding: 0 10px 0 12px;
-  border-bottom: 1px solid var(--llm-settings-border-soft);
-  color: var(--llm-settings-muted-text);
-  font-size: 12px;
-}
-.llm-status-count,
-.llm-selected-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-}
-.llm-status-count::before,
-.llm-selected-count::before {
-  content: "";
-  width: 7px;
-  height: 7px;
+.llm-orb {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--llm-settings-success);
+  margin-right: 6px;
+  vertical-align: -1px;
+  background: var(--gray-300, #ccc);
 }
-.llm-server-list,
-.llm-field-list {
-  display: grid;
-  grid-template-columns: 1fr;
+.llm-orb.online {
+  background: var(--green-200, #33cc33);
 }
-.llm-server-row {
-  display: grid;
-  grid-template-columns: 28px 30px minmax(120px, 1fr) minmax(170px, 1.6fr) 118px 70px 92px;
-  align-items: center;
-  min-height: 38px;
-  border-bottom: 1px solid var(--llm-settings-border-soft);
-  background: var(--llm-settings-row);
-  color: var(--llm-settings-strong-text);
-  box-sizing: border-box;
+.llm-orb.offline {
+  background: var(--red-500, #ff3300);
+}
+.llm-orb.busy {
+  background: var(--orange-200, #ff9900);
+}
+dl[data-required-field].is-invalid dt {
+  color: var(--red-600, #f0000c);
+}
+dl[data-required-field].is-invalid input,
+dl[data-required-field].is-invalid select {
+  border-bottom-color: var(--red-600, #f0000c);
+}
+.llm-notice {
+  margin: 0;
+  color: var(--alt-text-color);
+}
+.llm-notice.is-dirty {
+  color: var(--orange-300, #e68a00);
+}
+.llm-validation {
+  display: none;
+  margin: 0;
+  color: var(--red-600, #f0000c);
+}
+.llm-validation.is-visible {
+  display: block;
+}
+.llm-test-result {
+  font-size: 1.2rem;
+  color: var(--alt-text-color);
+}
+.llm-test-result.is-online {
+  color: var(--green-800, #4f8a10);
+}
+.llm-test-result.is-offline {
+  color: var(--red-600, #f0000c);
+}
+.llm-inline-note {
+  font-size: 1.2rem;
+  color: var(--alt-text-color);
+}
+
+/* server list: table.unraid with fixed columns, the selected row marked like a tab */
+table.unraid.llm-server-table {
+  table-layout: fixed;
+}
+.llm-server-table td:nth-child(1) { width: 34px; }
+.llm-server-table td:nth-child(4) { width: 150px; }
+.llm-server-table td:nth-child(5) { width: 110px; }
+.llm-server-table td:nth-child(6) { width: 92px; }
+.llm-server-table tbody tr.llm-server-row {
   cursor: pointer;
 }
-.llm-server-row:last-child,
-.llm-field-row:last-child {
-  border-bottom: 0;
+.llm-server-table tbody tr.llm-server-row.is-selected > td {
+  background-color: var(--hover-table-row-background-color);
 }
-.llm-server-row:hover,
-.llm-field-row:hover {
-  background: var(--llm-settings-row-hover);
+.llm-server-table tbody tr.llm-server-row.is-selected > td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand-orange, #ff8c2f);
 }
-.llm-field-row.is-disabled {
-  color: var(--llm-settings-disabled-text);
-  background: <?= $llmstats_theme_light ? '#f3f3f3' : '#191919' ?>;
-  cursor: default;
+.llm-server-table tbody tr.llm-server-row.is-armed > td:first-child {
+  box-shadow: inset 3px 0 0 var(--red-500, #ff3300);
 }
-.llm-server-row.is-selected {
-  box-shadow: inset 3px 0 0 var(--llm-settings-accent);
-}
-.llm-server-row.is-dragging {
-  opacity: 0.48;
-}
-.llm-server-row span {
-  min-width: 0;
-  padding: 0 10px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.3;
-}
-.llm-server-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  justify-self: center;
-  padding: 0 !important;
-  background: var(--llm-settings-disabled-text);
-}
-.llm-server-dot.online {
-  background: var(--llm-settings-success);
-}
-.llm-server-dot.offline {
-  background: var(--llm-settings-alert-border);
-}
-.llm-server-dot.busy {
-  background: var(--llm-settings-warning);
-}
-.llm-server-url,
-.llm-server-type,
-.llm-server-state {
-  color: var(--llm-settings-muted-text);
-  font-size: 12px;
+.llm-server-table tbody tr.llm-server-row.is-dragging {
+  opacity: 0.45;
 }
 .llm-server-name {
-  font-weight: 600;
+  color: var(--link-text-color, #486dba);
 }
+.llm-server-row.is-selected .llm-server-name {
+  font-weight: bold;
+}
+.llm-server-url {
+  font-family: bitstream, monospace;
+  font-size: 1.2rem;
+  color: var(--alt-text-color);
+}
+.llm-server-url.is-missing {
+  font-family: inherit;
+  color: var(--red-600, #f0000c);
+}
+.llm-server-state.is-required {
+  color: var(--red-600, #f0000c);
+}
+.llm-empty-state {
+  text-align: center;
+  color: var(--alt-text-color);
+}
+.llm-server-hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 6px 8px;
+  border-top: 1px solid var(--table-border-color);
+  font-size: 1.2rem;
+  color: var(--alt-text-color);
+}
+/* icon-only row controls: undo Unraid's global button look */
 .llm-drag-handle,
 .llm-row-action {
-  width: 28px;
+  width: 24px;
   min-width: 0 !important;
-  height: 28px;
+  height: 24px;
   min-height: 0 !important;
   display: inline-grid;
   place-items: center;
   border: 0 !important;
   border-radius: 0;
   background: transparent !important;
-  color: var(--llm-settings-muted-text);
+  color: var(--alt-text-color) !important;
   box-shadow: none !important;
-  margin: 0;
+  margin: 0 !important;
   padding: 0 !important;
   line-height: 1;
+  letter-spacing: 0;
   cursor: pointer;
 }
 .llm-drag-handle {
@@ -400,163 +327,102 @@ if (!is_string($field_order_js)) {
   cursor: grabbing;
 }
 .llm-drag-handle:hover,
-.llm-row-action:hover,
-.llm-drag-handle:focus,
-.llm-row-action:focus {
-  color: var(--llm-settings-accent);
+.llm-row-action:hover:not(:disabled),
+.llm-drag-handle:focus-visible,
+.llm-row-action:focus-visible {
+  color: var(--brand-orange, #ff8c2f) !important;
   outline: none;
 }
-.llm-row-action.llm-remove-server:hover,
-.llm-row-action.llm-remove-server:focus {
-  color: var(--llm-settings-alert-border);
+.llm-row-action.llm-remove-server:hover {
+  color: var(--red-500, #ff3300) !important;
 }
-.llm-order-actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1px;
-  padding-right: 5px !important;
-}
-.llm-inline-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 0 0 10px;
-  flex-wrap: wrap;
-}
-.llm-button {
-  min-height: 28px;
-  border: 1px solid var(--llm-settings-border);
-  background: var(--llm-settings-row);
-  color: var(--llm-settings-text);
-  cursor: pointer;
-  padding: 3px 10px;
-}
-.llm-button:hover {
-  color: var(--llm-settings-accent);
-  border-color: var(--llm-settings-accent);
-}
-.llm-test-result {
-  color: var(--llm-settings-muted-text);
-  font-size: 12px;
-}
-.llm-test-result.is-online {
-  color: var(--llm-settings-success);
-}
-.llm-test-result.is-offline {
-  color: var(--llm-settings-alert-border);
-}
-.llm-field-row {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 120px;
-  align-items: center;
-  min-height: 34px;
-  border-bottom: 1px solid var(--llm-settings-border-soft);
-  background: var(--llm-settings-row);
-  color: var(--llm-settings-strong-text);
-}
-.llm-field-row input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  justify-self: center;
-  accent-color: var(--llm-settings-accent);
-}
-.llm-field-row input[type="checkbox"]:disabled {
-  opacity: 0.55;
+.llm-row-action:disabled {
+  opacity: 0.3;
   cursor: default;
 }
-.llm-field-row span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.llm-field-row .llm-field-default {
-  color: var(--llm-settings-muted-text);
-  font-size: 12px;
-  padding-right: 10px;
-  text-align: right;
-}
-.llm-field-row.is-disabled .llm-field-default {
-  color: var(--llm-settings-disabled-text);
-}
-.llm-detail-panel {
-  max-width: 1040px;
-  border: 1px solid var(--llm-settings-border);
-  background: var(--llm-settings-surface);
-}
-.llm-selected-server-bar {
-  min-height: 34px;
+.llm-order-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 10px 0 12px;
-  border: 1px solid var(--llm-settings-border);
-  background: var(--llm-settings-row);
-  color: var(--llm-settings-muted-text);
-  font-size: 12px;
-  margin-bottom: 12px;
+  justify-content: flex-end;
+  padding-right: 4px;
 }
-.llm-selected-server-bar.is-dirty {
-  border-color: var(--llm-settings-alert-border);
-  background: var(--llm-settings-alert-bg);
-  color: var(--llm-settings-alert-text);
+.llm-server-table tbody td.llm-actions-cell {
+  overflow: visible;
 }
-.llm-detail-heading .llmstats-selected-server-name {
-  color: var(--llm-settings-strong-text);
-  font-size: 15px;
-  font-weight: bold;
+
+/* model row fields: Unraid label.checkbox with a support note */
+.llm-field-list .checkbox {
+  margin: 4px 0;
 }
-.llm-detail-heading {
-  min-height: 34px;
+.llm-field-list .checkbox.is-disabled {
+  cursor: default;
+  color: var(--alt-text-color);
+}
+.llm-field-default {
+  margin-left: 6px;
+  font-size: 1.15rem;
+  color: var(--alt-text-color);
+}
+.llm-field-list .checkbox.is-disabled .llm-field-default {
+  font-style: italic;
+}
+
+/* the preview row sits on a dashboard-tile surface */
+.llm-preview-tile {
+  max-width: 640px;
+  padding: 10px;
+  background: var(--mild-background-color);
+  border: 1px solid var(--table-border-color);
+}
+.Theme--sidebar .llm-preview-tile {
+  background: var(--dashboard-background-color);
+  border-color: var(--dashboard-border-color);
+}
+.llm-button-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 10px 0 12px;
-  border-bottom: 1px solid var(--llm-settings-border-soft);
-  color: var(--llm-settings-muted-text);
-  font-size: 12px;
+  column-gap: 4px;
 }
-.llm-detail-body {
-  padding: 12px;
+
+@media (max-width: 768px) {
+  .llm-server-table thead {
+    display: none;
+  }
+  .llm-server-table tbody tr.llm-server-row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto 84px;
+    grid-template-areas: "h name state acts" "h url type acts";
+    padding: 3px 0;
+  }
+  .llm-server-table tbody tr.llm-server-row > td {
+    height: auto;
+    line-height: 2rem;
+    width: auto;
+  }
+  .llm-server-table tbody tr.llm-server-row > td:nth-child(1) { grid-area: h; }
+  .llm-server-table tbody tr.llm-server-row > td:nth-child(2) { grid-area: name; }
+  .llm-server-table tbody tr.llm-server-row > td:nth-child(3) { grid-area: url; }
+  .llm-server-table tbody tr.llm-server-row > td:nth-child(4) { grid-area: type; text-align: right; }
+  .llm-server-table tbody tr.llm-server-row > td:nth-child(5) { grid-area: state; text-align: right; }
+  .llm-server-table tbody tr.llm-server-row > td:nth-child(6) { grid-area: acts; }
 }
-.llm-editor-block {
-  padding: 0 0 16px;
-  margin: 0 0 16px;
-  border-bottom: 1px solid var(--llm-settings-border-soft);
-}
-.llm-editor-block:last-child {
-  padding-bottom: 0;
-  margin-bottom: 0;
-  border-bottom: 0;
-}
-.llm-editor-block h4 {
-  margin: 0 0 4px;
-  color: var(--llm-settings-strong-text);
-  font-size: 14px;
-  font-weight: 600;
-}
-.llm-editor-block > p {
-  margin: 0 0 12px;
-  color: var(--llm-settings-muted-text);
-  font-size: 12px;
-  line-height: 1.4;
-}
-.llm-validation {
-  display: none;
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  border-left: 3px solid var(--llm-settings-alert-border);
-  background: var(--llm-settings-alert-bg);
-  color: var(--llm-settings-alert-text);
-  font-size: 12px;
-  line-height: 1.35;
-}
-.llm-validation.is-visible {
-  display: block;
+@media (max-width: 480px) {
+  .llm-server-table tbody tr.llm-server-row {
+    grid-template-areas: "h name state acts" "h url url acts" "h type type acts";
+  }
+  .llm-server-table tbody tr.llm-server-row > td:nth-child(4) { text-align: left; }
+  .llm-preview-row {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+  }
+  .llm-preview-row > :first-child {
+    flex: 1 0 100%;
+  }
+  .llm-pv-act {
+    margin-left: auto;
+  }
 }
 .llm-preview-row {
   --pv-ok: #4f8a10;
@@ -676,47 +542,6 @@ if (!is_string($field_order_js)) {
   width: 12px;
   height: 12px;
 }
-.llm-empty-state {
-  margin: 0;
-  padding: 12px;
-  background: var(--llm-settings-row);
-  color: var(--llm-settings-muted-text);
-}
-.llmstats-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding-top: 18px;
-  border-top: 1px solid var(--llm-settings-border);
-}
-.llmstats-actions input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-@media (max-width: 720px) {
-  .llm-field {
-    grid-template-columns: 1fr;
-  }
-  .llm-field label,
-  .llm-field-title {
-    padding-top: 0;
-  }
-  .llm-server-row {
-    grid-template-columns: 28px 30px minmax(0, 1fr) 92px;
-  }
-  .llm-server-url,
-  .llm-server-type,
-  .llm-server-state {
-    display: none;
-  }
-  .llm-preview-grid {
-    grid-template-columns: 1fr;
-  }
-  .llm-preview-grid span + span {
-    border-left: 0;
-    border-top: 1px solid var(--llm-settings-border-soft);
-  }
-}
 </style>
 
 <form name="llmstats_settings" method="post">
@@ -735,187 +560,182 @@ if (!is_string($field_order_js)) {
         <p class="llmstats-alert"><?php echo htmlspecialchars($save_error, ENT_QUOTES, 'UTF-8'); ?></p>
       <?php endif; ?>
 
-      <section class="llmstats-settings-section">
-        <div class="llm-section-heading">
-          <h3>Dashboard behavior</h3>
-          <p>Control refresh behavior and unload safety for the dashboard tile.</p>
-        </div>
-        <div class="llm-settings-grid">
-          <div class="llm-field">
-            <label for="llmstats-refresh-enabled">Automatic refresh</label>
-            <div class="llm-field-control">
-              <select id="llmstats-refresh-enabled" name="REFRESH_ENABLED" class="form-control">
-                <?php echo mk_option($cfg['REFRESH_ENABLED'] ?? '1', '1', 'Enabled');?>
-                <?php echo mk_option($cfg['REFRESH_ENABLED'] ?? '1', '0', 'Disabled');?>
-              </select>
-            </div>
-          </div>
+      <div class="title llm-section-title"><span class="left">Dashboard tile</span></div>
+      <dl>
+        <dt>Automatic refresh:</dt>
+        <dd>
+          <select id="llmstats-refresh-enabled" name="REFRESH_ENABLED">
+            <?php echo mk_option($cfg['REFRESH_ENABLED'] ?? '1', '1', 'Enabled');?>
+            <?php echo mk_option($cfg['REFRESH_ENABLED'] ?? '1', '0', 'Disabled');?>
+          </select>
+        </dd>
+      </dl>
+      <blockquote class="inline_help">
+        <p>When enabled, the LLMStats tile on the Dashboard polls all servers on the interval below. When disabled it only updates with its refresh button.</p>
+      </blockquote>
+      <dl>
+        <dt>Refresh interval (seconds):</dt>
+        <dd>
+          <input id="llmstats-refresh-interval" type="number" name="REFRESH_INTERVAL" class="narrow" min="1" max="86400" value="<?php echo htmlspecialchars($cfg['REFRESH_INTERVAL'] ?? $default_cfg['REFRESH_INTERVAL'], ENT_QUOTES, 'UTF-8'); ?>">
+        </dd>
+      </dl>
+      <blockquote class="inline_help">
+        <p>Seconds between dashboard refreshes (1 to 86400).</p>
+      </blockquote>
+      <dl>
+        <dt>Unload confirmation:</dt>
+        <dd>
+          <label class="checkbox">Confirm before unloading models
+            <input type="checkbox" name="CONFIRM_UNLOAD" value="1" <?php echo (($cfg['CONFIRM_UNLOAD'] ?? '1') === '1' ? 'checked' : ''); ?>>
+            <span class="checkmark"></span>
+          </label>
+        </dd>
+      </dl>
+      <blockquote class="inline_help">
+        <p>Applies to single-model unload and to Unload all loaded.</p>
+      </blockquote>
 
-          <div class="llm-field">
-            <label for="llmstats-refresh-interval">Refresh interval</label>
-            <div class="llm-field-control">
-              <input
-                id="llmstats-refresh-interval"
-                type="number"
-                name="REFRESH_INTERVAL"
-                class="form-control"
-                min="1"
-                max="86400"
-                value="<?php echo htmlspecialchars($cfg['REFRESH_INTERVAL'] ?? $default_cfg['REFRESH_INTERVAL'], ENT_QUOTES, 'UTF-8'); ?>"
-              >
-              <p class="llm-help">Seconds between dashboard refreshes.</p>
-            </div>
-          </div>
-
-          <div class="llm-field">
-            <span class="llm-field-title">Unload confirmation</span>
-            <div class="llm-field-control">
-              <label class="llm-check-row">
-                <input type="checkbox" name="CONFIRM_UNLOAD" value="1" <?php echo (($cfg['CONFIRM_UNLOAD'] ?? '1') === '1' ? 'checked' : ''); ?>>
-                <span>Confirm before unloading models</span>
-              </label>
-              <p class="llm-help">Applies to single-model unload and unload all actions.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="llmstats-settings-section">
-        <div class="llm-section-heading">
-          <h3>Servers and model display</h3>
-          <p>Select a server, then edit its connection settings and model card fields below. Unsupported fields will be greyed out.</p>
-        </div>
-
-        <div class="llm-inline-actions">
-          <button class="llm-button" type="button" id="llmstats-add-server">Add Server</button>
-          <button class="llm-button" type="button" id="llmstats-test-server">Test Selected</button>
-          <span class="llm-test-result" id="llmstats-test-result"></span>
-        </div>
-
-        <div class="llm-server-panel">
-          <div class="llm-server-toolbar">
-            <span class="llm-status-count" id="llmstats-status-count">checking&hellip;</span>
-            <span>Dashboard order</span>
-          </div>
-          <div class="llm-server-list" id="llmstats-server-list"></div>
-        </div>
-
-        <div class="llm-detail-panel" id="llmstats-server-detail">
-          <div class="llm-detail-heading">
-            <span>Selected server</span>
-            <strong class="llmstats-selected-server-name">-</strong>
-          </div>
-          <div class="llm-detail-body">
-            <div class="llm-selected-server-bar" id="llmstats-unsaved-changes-bar">
-              <span id="llmstats-unsaved-changes-message">No unsaved changes.</span>
-            </div>
-
-            <div class="llm-editor-block">
-              <h4>Connection</h4>
-              <p>Name, URL, and type decide which dashboard tab this server creates and which model stats LLMStats can offer.</p>
-              <p class="llm-validation" id="llmstats-connection-validation">Display name and a valid http:// or https:// URL are required before Apply.</p>
-              <div class="llm-settings-grid">
-                <div class="llm-field" data-required-field="name">
-                  <label for="llmstats-server-name">Display name</label>
-                  <div class="llm-field-control">
-                    <input id="llmstats-server-name" type="text" maxlength="64" autocomplete="off">
-                  </div>
-                </div>
-                <div class="llm-field" data-required-field="url">
-                  <label for="llmstats-server-url">Server URL</label>
-                  <div class="llm-field-control">
-                    <input id="llmstats-server-url" type="text" maxlength="2048" autocomplete="off" placeholder="http://tower.local:11434">
-                    <p class="llm-help">The endpoint must be reachable from the Unraid host.</p>
-                  </div>
-                </div>
-                <div class="llm-field" data-required-field="type">
-                  <label for="llmstats-server-type">Server type</label>
-                  <div class="llm-field-control">
-                    <select id="llmstats-server-type">
-                      <option value="auto">Autodetect</option>
-                      <option value="ollama">Ollama</option>
-                      <option value="llama-server">llama-server</option>
-                      <option value="llama-swap">llama-swap</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="llm-field">
-                  <label for="llmstats-server-api-key">API key</label>
-                  <div class="llm-field-control">
-                    <input id="llmstats-server-api-key" type="password" maxlength="512" autocomplete="new-password" placeholder="Optional">
-                    <p class="llm-help" id="llmstats-api-key-help">Sent as a Bearer token. Only needed when the server requires one, e.g. llama-swap with apiKeys.</p>
-                    <button class="llm-button" type="button" id="llmstats-clear-api-key" style="display:none;">Remove saved key</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="llm-editor-block">
-              <h4>Model card fields</h4>
-              <p>Choose the fields shown on model cards for this server. Up to two value fields (quantization, memory, speed, context) fit next to the model name. Unsupported fields will be greyed out.</p>
-              <div class="llm-field-list">
-                <label class="llm-field-row">
-                  <input type="checkbox" data-preview-field="model" checked disabled>
-                  <span>Model name</span>
-                  <span class="llm-field-default">required</span>
-                </label>
-                <label class="llm-field-row" data-field-row="quant">
-                  <input type="checkbox" class="llmstats-field-toggle" data-preview-field="quant">
-                  <span>Quantization</span>
-                  <span class="llm-field-default" data-field-note="quant">Ollama only</span>
-                </label>
-                <label class="llm-field-row" data-field-row="memory">
-                  <input type="checkbox" class="llmstats-field-toggle" data-preview-field="memory">
-                  <span>Memory</span>
-                  <span class="llm-field-default" data-field-note="memory">Ollama only</span>
-                </label>
-                <label class="llm-field-row" data-field-row="speed">
-                  <input type="checkbox" class="llmstats-field-toggle" data-preview-field="speed">
-                  <span>Speed (PP / TG)</span>
-                  <span class="llm-field-default" data-field-note="speed">llama-swap only</span>
-                </label>
-                <label class="llm-field-row" data-field-row="context">
-                  <input type="checkbox" class="llmstats-field-toggle" data-preview-field="context">
-                  <span>Context length</span>
-                  <span class="llm-field-default" data-field-note="context">llama-swap only</span>
-                </label>
-                <label class="llm-field-row" data-field-row="busy">
-                  <input type="checkbox" class="llmstats-field-toggle" data-preview-field="busy">
-                  <span>Busy/idle state</span>
-                  <span class="llm-field-default" data-field-note="busy">default</span>
-                </label>
-                <label class="llm-field-row" data-field-row="actions">
-                  <input type="checkbox" class="llmstats-field-toggle" data-preview-field="actions">
-                  <span>Load/unload controls</span>
-                  <span class="llm-field-default" data-field-note="actions">optional</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="llm-editor-block">
-              <h4>Model row preview</h4>
-              <p id="llmstats-preview-help">Preview for the currently selected server and its supported fields.</p>
-              <div class="llm-preview-row" id="llmstats-preview-card">
-                <div class="llm-pv-name">
-                  <strong data-preview-item="model">qwen3-coder:30b</strong>
-                  <span class="llm-pv-meta" id="llmstats-preview-meta"></span>
-                </div>
-                <div data-preview-field-cell="quant"><span class="llm-pv-lbl">Quant</span><span class="llm-pv-v">Q4_K_M</span></div>
-                <div data-preview-field-cell="memory"><span class="llm-pv-lbl">Memory</span><span class="llm-pv-v">18.6 GB</span></div>
-                <div data-preview-field-cell="speed"><span class="llm-pv-lbl">Speed</span><div class="llm-pv-spd"><span>PP</span><span>812 <small>t/s</small></span><span>TG</span><span>74.2 <small>t/s</small></span></div></div>
-                <div data-preview-field-cell="context"><span class="llm-pv-lbl">Context</span><span class="llm-pv-v">64K</span></div>
-                <div data-preview-field-cell="busy"><span class="llm-pv-pill">Idle</span></div>
-                <span class="llm-pv-act" data-preview-field-cell="actions"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 21 14H3z"/><rect x="3" y="17" width="18" height="3"/></svg>Unload</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div class="buttons llmstats-actions">
-        <input type="submit" name="#apply" value="Apply" id="llmstats-apply">
-        <input type="button" value="Done" onclick="done()">
+      <div class="title llm-section-title">
+        <span class="left">Servers</span>
+        <span class="right"><span class="llm-orb online"></span><span class="llm-status-count" id="llmstats-status-count">checking&hellip;</span></span>
       </div>
+      <table class="unraid llm-server-table">
+        <thead>
+          <tr><td></td><td>Name</td><td>URL</td><td>Type</td><td>Status</td><td></td></tr>
+        </thead>
+        <tbody id="llmstats-server-list"></tbody>
+      </table>
+      <p class="llm-server-hint"><span>Servers appear on the dashboard in this order. Drag a row or use the arrows to reorder.</span><span id="llmstats-server-total"></span></p>
+      <dl>
+        <dt>&nbsp;</dt>
+        <dd>
+          <span class="llm-button-row">
+            <input type="button" id="llmstats-add-server" value="Add Server">
+            <input type="button" id="llmstats-test-server" value="Test Selected">
+            <span class="llm-test-result" id="llmstats-test-result"></span>
+          </span>
+        </dd>
+      </dl>
+
+      <div class="title llm-section-title" id="llmstats-server-detail">
+        <span class="left">Server: <strong class="llmstats-selected-server-name">-</strong></span>
+        <span class="right" id="llmstats-selected-status"></span>
+      </div>
+      <dl>
+        <dt>&nbsp;</dt>
+        <dd>
+          <p class="llm-notice" id="llmstats-unsaved-changes-bar"><span id="llmstats-unsaved-changes-message">No unsaved changes.</span></p>
+          <p class="llm-validation" id="llmstats-connection-validation">Display name and a valid http:// or https:// URL are required before Apply.</p>
+        </dd>
+      </dl>
+      <dl data-required-field="name">
+        <dt>Display name:</dt>
+        <dd><input id="llmstats-server-name" type="text" maxlength="64" autocomplete="off"></dd>
+      </dl>
+      <blockquote class="inline_help">
+        <p>Name of the dashboard tab for this server.</p>
+      </blockquote>
+      <dl data-required-field="url">
+        <dt>Server URL:</dt>
+        <dd><input id="llmstats-server-url" type="text" maxlength="2048" autocomplete="off" placeholder="http://tower.local:11434"></dd>
+      </dl>
+      <blockquote class="inline_help">
+        <p>Must start with http:// or https:// and be reachable from the Unraid host.</p>
+      </blockquote>
+      <dl data-required-field="type">
+        <dt>Server type:</dt>
+        <dd>
+          <select id="llmstats-server-type">
+            <option value="auto">Autodetect</option>
+            <option value="ollama">Ollama</option>
+            <option value="llama-server">llama-server</option>
+            <option value="llama-swap">llama-swap</option>
+          </select>
+        </dd>
+      </dl>
+      <blockquote class="inline_help">
+        <p>Name, URL and type decide which dashboard tab this server creates and which model stats LLMStats can offer. Autodetect probes the endpoint; pick a type manually if detection fails.</p>
+      </blockquote>
+      <dl>
+        <dt>API key:</dt>
+        <dd>
+          <input id="llmstats-server-api-key" type="password" maxlength="512" autocomplete="new-password" placeholder="Optional">
+          <span class="llm-button-row"><input type="button" id="llmstats-clear-api-key" value="Remove saved key" style="display:none;"></span>
+        </dd>
+      </dl>
+      <blockquote class="inline_help">
+        <p id="llmstats-api-key-help">Sent as a Bearer token. Only needed when the server requires one, e.g. llama-swap with apiKeys.</p>
+      </blockquote>
+
+      <div class="title llm-section-title">
+        <span class="left">Model rows</span>
+        <span class="right" id="llmstats-value-count"></span>
+      </div>
+      <dl>
+        <dt>Show on model rows:</dt>
+        <dd class="llm-field-list">
+          <label class="checkbox llm-field-row is-disabled">Model name
+            <input type="checkbox" data-preview-field="model" checked disabled>
+            <span class="checkmark"></span><span class="llm-field-default">required</span>
+          </label>
+          <label class="checkbox llm-field-row" data-field-row="quant">Quantization
+            <input type="checkbox" class="llmstats-field-toggle" data-preview-field="quant">
+            <span class="checkmark"></span><span class="llm-field-default" data-field-note="quant">Ollama only</span>
+          </label>
+          <label class="checkbox llm-field-row" data-field-row="memory">Memory
+            <input type="checkbox" class="llmstats-field-toggle" data-preview-field="memory">
+            <span class="checkmark"></span><span class="llm-field-default" data-field-note="memory">Ollama only</span>
+          </label>
+          <label class="checkbox llm-field-row" data-field-row="speed">Speed (PP / TG)
+            <input type="checkbox" class="llmstats-field-toggle" data-preview-field="speed">
+            <span class="checkmark"></span><span class="llm-field-default" data-field-note="speed">llama-swap only</span>
+          </label>
+          <label class="checkbox llm-field-row" data-field-row="context">Context length
+            <input type="checkbox" class="llmstats-field-toggle" data-preview-field="context">
+            <span class="checkmark"></span><span class="llm-field-default" data-field-note="context">llama-swap only</span>
+          </label>
+          <label class="checkbox llm-field-row" data-field-row="busy">Busy/idle state
+            <input type="checkbox" class="llmstats-field-toggle" data-preview-field="busy">
+            <span class="checkmark"></span><span class="llm-field-default" data-field-note="busy">default</span>
+          </label>
+          <label class="checkbox llm-field-row" data-field-row="actions">Load/unload controls
+            <input type="checkbox" class="llmstats-field-toggle" data-preview-field="actions">
+            <span class="checkmark"></span><span class="llm-field-default" data-field-note="actions">optional</span>
+          </label>
+        </dd>
+      </dl>
+      <blockquote class="inline_help">
+        <p>Choose the fields shown on model rows for this server. Up to two value fields (quantization, memory, speed, context) fit next to the model name. Fields this server type cannot report are greyed out.</p>
+      </blockquote>
+      <dl>
+        <dt>Preview:</dt>
+        <dd>
+          <span class="llm-inline-note" id="llmstats-preview-help">Preview for the currently selected server and its supported fields.</span>
+          <div class="llm-preview-tile">
+            <div class="llm-preview-row" id="llmstats-preview-card">
+              <div class="llm-pv-name">
+                <strong data-preview-item="model">qwen3-coder:30b</strong>
+                <span class="llm-pv-meta" id="llmstats-preview-meta"></span>
+              </div>
+              <div data-preview-field-cell="quant"><span class="llm-pv-lbl">Quant</span><span class="llm-pv-v">Q4_K_M</span></div>
+              <div data-preview-field-cell="memory"><span class="llm-pv-lbl">Memory</span><span class="llm-pv-v">18.6 GB</span></div>
+              <div data-preview-field-cell="speed"><span class="llm-pv-lbl">Speed</span><div class="llm-pv-spd"><span>PP</span><span>812 <small>t/s</small></span><span>TG</span><span>74.2 <small>t/s</small></span></div></div>
+              <div data-preview-field-cell="context"><span class="llm-pv-lbl">Context</span><span class="llm-pv-v">64K</span></div>
+              <div data-preview-field-cell="busy"><span class="llm-pv-pill">Idle</span></div>
+              <span class="llm-pv-act" data-preview-field-cell="actions"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 21 14H3z"/><rect x="3" y="17" width="18" height="3"/></svg>Unload</span>
+            </div>
+          </div>
+        </dd>
+      </dl>
+      <dl>
+        <dt>&nbsp;</dt>
+        <dd>
+          <span class="llm-button-row">
+            <input type="submit" name="#apply" value="Apply" id="llmstats-apply">
+            <input type="button" value="Done" onclick="done()">
+          </span>
+        </dd>
+      </dl>
     </div>
   </div>
 </form>
@@ -934,6 +754,7 @@ if (!is_string($field_order_js)) {
     var maxValueFields = 2;
     var csrfToken = <?=json_encode(llmstats_csrf_token(), llmstats_json_options())?>;
     var llmstatsDirty = false;
+    var armedRemoveServer = null;
 
     function llmstats_serialize() {
       var payload = servers.map(function(server) {
@@ -1083,53 +904,56 @@ if (!is_string($field_order_js)) {
       $('#llmstats-status-count').text(online + ' online');
     }
 
+    function llmstats_icon_button(classes, title, label, icon) {
+      return $('<button>')
+        .attr('type', 'button')
+        .addClass(classes)
+        .attr('title', title)
+        .attr('aria-label', label)
+        .append($('<i>').addClass('fa ' + icon).attr('aria-hidden', 'true'));
+    }
+
     function llmstats_build_row(server, index) {
-      var row = $('<div>')
+      var name = server.name || 'server';
+      var armed = server === armedRemoveServer;
+      var row = $('<tr>')
         .addClass('llm-server-row')
         .attr('tabindex', '0')
         .attr('data-index', index)
-        .toggleClass('is-selected', server === selectedServer);
+        .toggleClass('is-selected', server === selectedServer)
+        .toggleClass('is-armed', armed);
 
-      $('<button>')
-        .attr('type', 'button')
-        .addClass('llm-drag-handle')
-        .attr('title', 'Drag to reorder')
-        .attr('aria-label', 'Drag ' + (server.name || 'server') + ' to reorder')
-        .append($('<i>').addClass('fa fa-bars').attr('aria-hidden', 'true'))
-        .appendTo(row);
+      $('<td>').append(
+        llmstats_icon_button('llm-drag-handle', 'Drag to reorder', 'Drag ' + name + ' to reorder', 'fa-bars')
+      ).appendTo(row);
 
       var state = llmstats_row_state(server);
-      $('<span>').addClass('llm-server-dot').addClass(state.dot).appendTo(row);
-      $('<span>').addClass('llm-server-name').text(llmstats_display_name(server)).appendTo(row);
-      $('<span>').addClass('llm-server-url').text(server.url || 'URL required').appendTo(row);
-      $('<span>').addClass('llm-server-type').text(llmstats_row_type_text(server)).appendTo(row);
-      $('<span>').addClass('llm-server-state').text(state.text).appendTo(row);
+      $('<td>').append($('<span>').addClass('llm-server-name').text(llmstats_display_name(server))).appendTo(row);
+      $('<td>').append(
+        $('<span>').addClass('llm-server-url').toggleClass('is-missing', !server.url).text(server.url || 'URL required')
+      ).appendTo(row);
+      $('<td>').append($('<span>').addClass('llm-server-type').text(llmstats_row_type_text(server))).appendTo(row);
+      $('<td>')
+        .append($('<span>').addClass('llm-orb llm-server-dot').addClass(state.dot))
+        .append(
+          $('<span>').addClass('llm-server-state')
+            .toggleClass('is-required', state.text === 'required')
+            .text(armed ? 'click × again' : state.text)
+        )
+        .appendTo(row);
 
       var actions = $('<span>').addClass('llm-order-actions');
-      $('<button>')
-        .attr('type', 'button')
-        .addClass('llm-row-action llm-move-server')
+      llmstats_icon_button('llm-row-action llm-move-server', 'Move up', 'Move ' + name + ' up', 'fa-arrow-up')
         .attr('data-direction', 'up')
-        .attr('title', 'Move up')
-        .attr('aria-label', 'Move ' + (server.name || 'server') + ' up')
-        .append($('<i>').addClass('fa fa-arrow-up').attr('aria-hidden', 'true'))
+        .prop('disabled', index === 0)
         .appendTo(actions);
-      $('<button>')
-        .attr('type', 'button')
-        .addClass('llm-row-action llm-move-server')
+      llmstats_icon_button('llm-row-action llm-move-server', 'Move down', 'Move ' + name + ' down', 'fa-arrow-down')
         .attr('data-direction', 'down')
-        .attr('title', 'Move down')
-        .attr('aria-label', 'Move ' + (server.name || 'server') + ' down')
-        .append($('<i>').addClass('fa fa-arrow-down').attr('aria-hidden', 'true'))
+        .prop('disabled', index === servers.length - 1)
         .appendTo(actions);
-      $('<button>')
-        .attr('type', 'button')
-        .addClass('llm-row-action llm-remove-server')
-        .attr('title', 'Remove server')
-        .attr('aria-label', 'Remove ' + (server.name || 'server'))
-        .append($('<i>').addClass('fa fa-times').attr('aria-hidden', 'true'))
+      llmstats_icon_button('llm-row-action llm-remove-server', armed ? 'Click again to remove' : 'Remove server', 'Remove ' + name, 'fa-times')
         .appendTo(actions);
-      actions.appendTo(row);
+      $('<td>').addClass('llm-actions-cell').append(actions).appendTo(row);
 
       return row;
     }
@@ -1139,13 +963,17 @@ if (!is_string($field_order_js)) {
       list.empty();
 
       if (servers.length === 0) {
-        list.append($('<p>').addClass('llm-empty-state').text('No servers configured yet. Click "Add Server" to add an Ollama, llama-server or llama-swap endpoint.'));
+        list.append($('<tr>').append(
+          $('<td>').attr('colspan', 6).addClass('llm-empty-state').text('No servers configured yet. Click "Add Server" to add an Ollama, llama-server or llama-swap endpoint.')
+        ));
+        $('#llmstats-server-total').text('0 of ' + maxServers);
         return;
       }
 
       servers.forEach(function(server, index) {
         list.append(llmstats_build_row(server, index));
       });
+      $('#llmstats-server-total').text(servers.length + ' of ' + maxServers);
     }
 
     function llmstats_update_preview() {
@@ -1199,6 +1027,8 @@ if (!is_string($field_order_js)) {
       $('.llmstats-selected-server-name').text(hasSelection ? llmstats_display_name(selectedServer) : '-');
 
       if (!hasSelection) {
+        $('#llmstats-value-count').text('');
+        llmstats_update_selected_status();
         $('#llmstats-server-name').val('');
         $('#llmstats-server-url').val('');
         $('#llmstats-server-type').val('auto');
@@ -1238,13 +1068,25 @@ if (!is_string($field_order_js)) {
         $('[data-field-note="' + field + '"]').text(llmstats_field_note(field, supported, full));
       });
 
+      $('#llmstats-value-count').text(valueCount + ' of ' + maxValueFields + ' value fields');
+      llmstats_update_selected_status();
       llmstats_update_preview();
       llmstats_update_required_state();
       llmstats_update_dirty_state();
     }
 
+    function llmstats_update_selected_status() {
+      var target = $('#llmstats-selected-status').empty();
+      if (!selectedServer) return;
+      var state = llmstats_row_state(selectedServer);
+      target
+        .append($('<span>').addClass('llm-orb').addClass(state.dot))
+        .append($('<span>').text(state.text + ' · ' + llmstats_row_type_text(selectedServer)));
+    }
+
     function llmstats_select_index(index) {
       selectedServer = (index >= 0 && index < servers.length) ? servers[index] : null;
+      armedRemoveServer = null;
       $('#llmstats-test-result').text('').removeClass('is-online is-offline');
       llmstats_render_list();
       llmstats_sync_detail();
@@ -1256,10 +1098,13 @@ if (!is_string($field_order_js)) {
 
       var row = $('#llmstats-server-list .llm-server-row[data-index="' + index + '"]');
       row.find('.llm-server-name').text(llmstats_display_name(selectedServer));
-      row.find('.llm-server-url').text(selectedServer.url || 'URL required');
+      var rowState = llmstats_row_state(selectedServer);
+      row.find('.llm-server-url').toggleClass('is-missing', !selectedServer.url).text(selectedServer.url || 'URL required');
       row.find('.llm-server-type').text(llmstats_row_type_text(selectedServer));
-      row.find('.llm-server-state').text(llmstats_row_state(selectedServer).text);
+      row.find('.llm-server-state').toggleClass('is-required', rowState.text === 'required').text(rowState.text);
+      row.find('.llm-server-dot').removeClass('online offline busy').addClass(rowState.dot);
       $('.llmstats-selected-server-name').text(llmstats_display_name(selectedServer));
+      llmstats_update_selected_status();
       llmstats_update_status_count();
       llmstats_update_required_state();
     }
@@ -1406,6 +1251,7 @@ if (!is_string($field_order_js)) {
 
         var moved = servers.splice(index, 1)[0];
         servers.splice(target, 0, moved);
+        armedRemoveServer = null;
         llmstats_mark_dirty();
         llmstats_serialize();
         llmstats_render_list();
@@ -1417,8 +1263,14 @@ if (!is_string($field_order_js)) {
         var server = servers[index];
         if (!server) return;
 
-        if (!window.confirm('Remove "' + (server.name || 'server') + '" from LLMStats?')) return;
+        // First click arms the row, a second click on × removes it.
+        if (armedRemoveServer !== server) {
+          armedRemoveServer = server;
+          llmstats_render_list();
+          return;
+        }
 
+        armedRemoveServer = null;
         servers.splice(index, 1);
         if (selectedServer === server) {
           selectedServer = servers.length > 0 ? servers[Math.min(index, servers.length - 1)] : null;
@@ -1504,7 +1356,10 @@ if (!is_string($field_order_js)) {
 
       $('#llmstats-add-server').on('click', function() {
         if (servers.length >= maxServers) {
-          window.alert('A maximum of ' + maxServers + ' servers is supported.');
+          $('#llmstats-test-result')
+            .removeClass('is-online')
+            .addClass('is-offline')
+            .text('A maximum of ' + maxServers + ' servers is supported.');
           return;
         }
 
