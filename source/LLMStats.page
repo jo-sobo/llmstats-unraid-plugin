@@ -221,7 +221,6 @@ EOT;
     padding-top: 6px;
 }
 
-/* server switcher */
 #llmstats-seg {
     display: grid;
     grid-auto-flow: column;
@@ -304,7 +303,6 @@ EOT;
     display: block;
 }
 
-/* metric strip */
 #db-llmstats .llm-metrics {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr);
@@ -398,7 +396,6 @@ EOT;
     background: var(--ut-bar-fill);
 }
 
-/* model list */
 #db-llmstats .llm-models {
     max-height: 330px;
     overflow: auto;
@@ -550,7 +547,6 @@ EOT;
     50% { transform: scaleY(1); }
 }
 
-/* state pill */
 #db-llmstats .llm-pill {
     --c: var(--ut-text-alt);
     display: inline-flex;
@@ -609,7 +605,6 @@ EOT;
     to { transform: rotate(360deg); }
 }
 
-/* actions */
 #db-llmstats .llm-act {
     display: inline-flex;
     align-items: center;
@@ -648,7 +643,6 @@ EOT;
     cursor: default;
 }
 
-/* offline / empty states */
 #db-llmstats .llm-empty {
     margin-top: 10px;
     padding: 22px 16px 18px;
@@ -707,7 +701,6 @@ EOT;
     margin-top: 12px;
 }
 
-/* footer */
 #llmstats-footer {
     display: flex;
     justify-content: space-between;
@@ -741,7 +734,6 @@ EOT;
     min-width: 0;
 }
 
-/* collapsed */
 #llmstats-chips {
     display: flex;
     flex-wrap: wrap;

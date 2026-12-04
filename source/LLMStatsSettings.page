@@ -244,7 +244,6 @@ dl[data-required-field].is-invalid select {
   color: var(--alt-text-color);
 }
 
-/* server list: table.unraid with fixed columns, the selected row marked like a tab */
 table.unraid.llm-server-table {
   table-layout: fixed;
 }
@@ -349,7 +348,6 @@ table.unraid.llm-server-table {
   overflow: visible;
 }
 
-/* model row fields: Unraid label.checkbox with a support note */
 .llm-field-list .checkbox {
   margin: 4px 0;
 }
@@ -366,7 +364,6 @@ table.unraid.llm-server-table {
   font-style: italic;
 }
 
-/* the preview row sits on a dashboard-tile surface */
 .llm-preview-tile {
   max-width: 640px;
   padding: 10px;
