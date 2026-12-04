@@ -1,3 +1,14 @@
+### 2026.12.04
+- Added llama-swap as a server type, with autodetection, running/starting/stopping/stopped state, configured TTL, peer models, load/unload and pause/resume.
+- Added speed (PP / TG) and context length model fields for llama-swap.
+- Added an optional API key per server, sent as a Bearer token.
+- Redesigned the dashboard tile: server switcher, status strip, grouped model rows, state labels and clearer load/unload buttons.
+- Offline servers now show the cause with Retry now and Open settings buttons.
+- Fixed timeouts being reported as generic connection errors.
+- Rebuilt the settings page in Unraid's native layout: section title bars, label rows with inline help, a server table and Unraid checkboxes.
+- Packages now use Slackware naming, so updates replace the previous package instead of leaving a stale package record behind.
+- Fixed updates being skipped when two builds were published on the same day (for example a dev build followed by a release).
+
 ### 2026.06.23
 - Model card border is now yellow for loading models and light blue for sleeping models.
 

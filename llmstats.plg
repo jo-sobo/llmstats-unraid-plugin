@@ -2,17 +2,31 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name "llmstats">
  <!ENTITY author "jo-sobo">
- <!ENTITY version "2026.06.23">
- <!ENTITY branch "main">
+ <!ENTITY version "2026.12.01g-dev">
+ <!ENTITY package "llmstats-2026.12.01g_dev-noarch-1">
+ <!ENTITY branch "dev">
  <!ENTITY gitURL "https://github.com/jo-sobo/llmstats-unraid-plugin">
  <!ENTITY supportURL "https://forums.unraid.net/topic/199438-plugin-llmstats">
- <!ENTITY pluginURL "&gitURL;/releases/download/&version;/&name;-&version;.txz">
+ <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&package;.txz">
  <!ENTITY selfURL "&gitURL;/raw/&branch;/&name;.plg">
 ]>
 
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&selfURL;" min="6.9.0" support="&supportURL;">
 
 <CHANGES>
+### 2026.12.01g-dev
+- Development build from the 'dev' branch. For testing purposes only.
+
+### 2026.12.01
+- Added llama-swap as a server type, with autodetection, running/starting/stopping/stopped state, configured TTL, peer models, load/unload and pause/resume.
+- Added speed (PP / TG) and context length model fields for llama-swap.
+- Added an optional API key per server, sent as a Bearer token.
+- Redesigned the dashboard tile: server switcher, status strip, grouped model rows, state labels and clearer load/unload buttons.
+- Offline servers now show the cause with Retry now and Open settings buttons.
+- Rebuilt the settings page in Unraid's native layout: section title bars, label rows with inline help, a server table and Unraid checkboxes.
+- Packages now use Slackware naming, so updates replace the previous package instead of leaving a stale package record behind.
+- Fixed updates being skipped when two builds were published on the same day (for example a dev build followed by a release).
+
 ### 2026.06.23
 - Model card border is now yellow for loading models and light blue for sleeping models.
 
@@ -38,9 +52,9 @@
 - Light and dark theme support.
 </CHANGES>
 
-<FILE Name="/boot/config/plugins/&name;/&name;-&version;.txz" Run="upgradepkg --install-new">
+<FILE Name="/boot/config/plugins/&name;/&package;.txz" Run="upgradepkg --install-new --reinstall">
 <URL>&pluginURL;</URL>
-<MD5>2fa8a08e3dd727086efc8ac3c126e2d3</MD5>
+<MD5>307714e7d62c4a37020954daeb5e5773</MD5>
 </FILE>
 
 <FILE Run="/bin/bash">
@@ -55,7 +69,16 @@ chown -R root:root /usr/local/emhttp/plugins/&name;
 find -P /usr/local/emhttp/plugins/&name; -type d -exec chmod 755 {} \;
 find -P /usr/local/emhttp/plugins/&name; -type f -exec chmod 644 {} \;
 find -P /usr/local/emhttp/plugins/&name; -name "*.page" -exec chmod 755 {} \;
-find /boot/config/plugins/&name; -maxdepth 1 -type f -name "&name;-*.txz" ! -name "&name;-&version;.txz" -delete 2>/dev/null || true
+find /boot/config/plugins/&name; -maxdepth 1 -type f -name "&name;-*.txz" ! -name "&package;.txz" -delete 2>/dev/null || true
+
+# Drop package records left by older builds whose names upgradepkg could not match,
+# but only once the new package is really registered.
+if [ -e /var/log/packages/&package; ]; then
+  for record in /var/log/packages/&name;-*; do
+    [ -e "$record" ] || continue
+    [ "$(basename "$record")" = "&package;" ] || rm -f "$record"
+  done
+fi
 
 echo ""
 echo "----------------------------------------------------"
@@ -68,7 +91,7 @@ echo ""
 
 <FILE Run="/bin/bash" Method="remove">
 <INLINE>
-removepkg &name;-&version;
+removepkg &package;
 rm -rf /usr/local/emhttp/plugins/&name;
 find /boot/config/plugins/&name; -maxdepth 1 -type f -name "&name;-*.txz" -delete 2>/dev/null || true
 
