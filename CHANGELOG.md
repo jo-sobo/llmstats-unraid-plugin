@@ -1,4 +1,4 @@
-### 2026.12.01
+### 2026.12.04
 - Added llama-swap as a server type, with autodetection, running/starting/stopping/stopped state, configured TTL, peer models, load/unload and pause/resume.
 - Added speed (PP / TG) and context length model fields for llama-swap.
 - Added an optional API key per server, sent as a Bearer token.
